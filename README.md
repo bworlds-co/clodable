@@ -21,7 +21,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.png" alt="A bakery website running locally with Clodable's preview toolbar: the headline is highlighted for editing, and a phone preview sits beside it." width="100%">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/hero.png">
+    <img src="docs/assets/clodable-demo.gif" alt="Clodable in Claude Desktop: ask for a new headline, preview the change, and click Publish." width="100%">
+  </picture>
 </p>
 
 ## Get started
