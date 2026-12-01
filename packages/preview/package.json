@@ -22,7 +22,7 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "node build.mjs",
+    "build": "tsx build.mts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

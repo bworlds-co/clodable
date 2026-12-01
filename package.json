@@ -9,8 +9,8 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"./packages/**\" run build && node scripts/build-plugin.mjs",
-    "typecheck": "pnpm -r --filter \"./packages/**\" run typecheck && node scripts/typecheck-plugin.mjs",
+    "build": "pnpm -r --filter \"./packages/**\" run build && tsx scripts/build-plugin.mts",
+    "typecheck": "pnpm -r --filter \"./packages/**\" run typecheck && tsc -p scripts/tsconfig.json && tsx scripts/typecheck-plugin.mts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:plugin": "pnpm sync:i18n && claude plugin validate plugin && claude plugin test plugin",
@@ -19,8 +19,8 @@
     "format": "biome format --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "shots": "tsx scripts/toolbar-shots.mts && tsx scripts/readme-assets.mts",
-    "release": "node scripts/release.mjs",
-    "sync:i18n": "node scripts/sync-i18n.mjs"
+    "release": "tsx scripts/release.mts",
+    "sync:i18n": "tsx scripts/sync-i18n.mts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

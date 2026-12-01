@@ -12,7 +12,9 @@ const result = await build({
   legalComments: "none",
   metafile: true,
 });
+const [toolbar] = result.outputFiles;
+if (!toolbar) throw new Error("esbuild produced no toolbar bundle.");
 mkdirSync("dist", { recursive: true });
-writeFileSync("dist/toolbar.js", result.outputFiles[0].text);
-const bytes = result.outputFiles[0].contents.length;
+writeFileSync("dist/toolbar.js", toolbar.text);
+const bytes = toolbar.contents.length;
 console.log(`toolbar.js ${(bytes / 1024).toFixed(1)} KB`);

@@ -14,9 +14,19 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { build } from "esbuild";
+import { build, type Metafile } from "esbuild";
 
-const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+/** The package.json fields this build reads, from Clodable's own and from each bundled package. */
+interface PackageManifest {
+  name: string;
+  version: string;
+  license?: string | { type?: string };
+  licenses?: { type: string }[];
+  homepage?: string;
+  repository?: string | { url?: string };
+}
+
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as PackageManifest;
 const toolbarPath = "../preview/dist/toolbar.js";
 if (!existsSync(toolbarPath)) {
   console.error("Build the toolbar first: pnpm --filter @clodable/preview build");
@@ -49,7 +59,7 @@ const result = await build({
   metafile: true,
 });
 chmodSync("dist/clodable.mjs", 0o755);
-const bytes = Object.values(result.metafile.outputs)[0].bytes;
+const bytes = Object.values(result.metafile.outputs)[0]?.bytes ?? 0;
 console.log(`dist/clodable.mjs ${(bytes / 1024).toFixed(0)} KB`);
 writeFileSync("dist/.version", pkg.version);
 writeFileSync("dist/THIRD_PARTY_NOTICES.txt", thirdPartyNotices(result.metafile));
@@ -60,8 +70,8 @@ copyFileSync("../../LICENSE", "LICENSE");
  * went in names them all: legal comments alone (`legalComments: "external"`) would miss every one
  * of them, since none marks its license that way.
  */
-function thirdPartyNotices(metafile) {
-  const dirs = new Set();
+function thirdPartyNotices(metafile: Metafile): string {
+  const dirs = new Set<string>();
   for (const output of Object.values(metafile.outputs)) {
     for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
       // pnpm's paths nest: the package is the last one named after node_modules.
@@ -70,7 +80,7 @@ function thirdPartyNotices(metafile) {
     }
   }
   const entries = [...dirs].map((dir) => {
-    const about = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const about = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as PackageManifest;
     const files = readdirSync(dir)
       .filter((file) => /^(licen[cs]e|copying|notice)([-.][\w.-]+)?$/i.test(file))
       .filter((file) => !/\.(c?js|mjs|ts|json)$/i.test(file))

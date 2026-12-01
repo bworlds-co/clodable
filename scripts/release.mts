@@ -3,7 +3,7 @@
 // this version changes, so every release bumps it. It installs whatever the entry points at, so the
 // entry names the release's tag: installs and updates get the last release, never main.
 //
-//   node scripts/release.mjs 0.3.0      (or: patch, minor, major)
+//   pnpm release 0.3.0      (or: patch, minor, major)
 //
 // The tag doesn't exist yet: follow "Releasing" in .github/CONTRIBUTING.md, which pushes it before this
 // commit reaches main.
@@ -15,8 +15,10 @@ const root = resolve(import.meta.dirname, "..");
 const packages = ["cli", "core", "design", "i18n", "preview"].map(
   (p) => `packages/${p}/package.json`,
 );
-const current = JSON.parse(readFileSync(resolve(root, packages[0]), "utf8")).version;
-const [major, minor, patch] = current.split(".").map(Number);
+const { version: current } = JSON.parse(
+  readFileSync(resolve(root, "packages/cli/package.json"), "utf8"),
+) as { version: string };
+const [major = 0, minor = 0, patch = 0] = current.split(".").map(Number);
 const asked = process.argv[2];
 const next =
   asked === "patch"
@@ -33,13 +35,13 @@ if (!next || !/^\d+\.\d+\.\d+$/.test(next)) {
 // An older or equal version would pin installs to a release that already exists.
 const wanted = next.split(".").map(Number);
 const differs = wanted.findIndex((n, i) => n !== [major, minor, patch][i]);
-if (differs === -1 || wanted[differs] < [major, minor, patch][differs]) {
+if (differs === -1 || (wanted[differs] ?? 0) < ([major, minor, patch][differs] ?? 0)) {
   console.error(`${next} isn't newer than ${current}. Give a higher version.`);
   process.exit(1);
 }
 for (const file of packages) {
   const path = resolve(root, file);
-  const json = JSON.parse(readFileSync(path, "utf8"));
+  const json = JSON.parse(readFileSync(path, "utf8")) as { version: string };
   json.version = next;
   writeFileSync(path, `${JSON.stringify(json, null, 2)}\n`);
 }
@@ -48,7 +50,9 @@ for (const file of packages) {
 // owner/repo over SSH, which fails for builders who have no GitHub SSH key.
 const tag = `clodable--v${next}`;
 const marketplace = resolve(root, ".claude-plugin/marketplace.json");
-const catalog = JSON.parse(readFileSync(marketplace, "utf8"));
+const catalog = JSON.parse(readFileSync(marketplace, "utf8")) as {
+  plugins: { source: Record<string, string> }[];
+};
 for (const plugin of catalog.plugins) {
   plugin.source = {
     source: "git-subdir",
