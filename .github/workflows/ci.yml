@@ -20,3 +20,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      # Unpinned on purpose: builders run the current Claude Code, so the plugin is checked against it.
+      - run: npm install --global @anthropic-ai/claude-code
+      - run: pnpm test:plugin
