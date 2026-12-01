@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The CLI bundles other people's code. Their licenses travel with it: packages/cli/build.mjs writes
- * them to dist/THIRD_PARTY_NOTICES.txt (shipped on npm), and scripts/build-plugin.mjs copies them,
+ * The CLI bundles other people's code. Their licenses travel with it: packages/cli/build.mts writes
+ * them to dist/THIRD_PARTY_NOTICES.txt (shipped on npm), and scripts/build-plugin.mts copies them,
  * with Clodable's own LICENSE, beside the plugin's bundled CLI.
  */
 
@@ -20,7 +20,7 @@ describe("the licenses that travel with the bundled CLI", () => {
 
   it("name every package the bundle depends on, each with its license text", () => {
     const notices = read("plugin/cli/THIRD_PARTY_NOTICES.txt");
-    // Loaded from the app's own node_modules at run time, never bundled (see build.mjs).
+    // Loaded from the app's own node_modules at run time, never bundled (see build.mts).
     const external = new Set(["vite", "esbuild", "fsevents"]);
     const bundled = [
       // The CLI ships as one file: what it needs is only a dev dependency.

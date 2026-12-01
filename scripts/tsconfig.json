@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "build-plugin.mts",
+    "release.mts",
+    "sync-i18n.mts",
+    "typecheck-plugin.mts",
+    "../packages/cli/build.mts",
+    "../packages/preview/build.mts"
+  ]
+}

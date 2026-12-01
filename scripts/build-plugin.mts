@@ -1,4 +1,4 @@
-import "./sync-i18n.mjs";
+import "./sync-i18n.mts";
 // Copies the bundled CLI into the plugin, so the plugin works on its own once installed from the
 // marketplace. Run after `pnpm -r build` (the root `pnpm build` does both).
 import {
@@ -11,6 +11,13 @@ import {
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** The version fields of plugin.json and marketplace.json that this script keeps in step. */
+interface VersionedManifest {
+  version?: string;
+  metadata?: { version?: string };
+  plugins?: { version?: string; source?: { ref?: string } }[];
+}
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -26,7 +33,7 @@ const commands = [
   ...readFileSync(resolve(root, "plugin/hooks/register.tsx"), "utf8").matchAll(
     /\{ name: "([\w-]+)", description: /g,
   ),
-].map((match) => match[1]);
+].flatMap((match) => match[1] ?? []);
 const clash = commands.filter((name) => skills.includes(name));
 if (commands.length === 0 || clash.length > 0) {
   console.error(
@@ -45,13 +52,13 @@ mkdirSync(resolve(root, "plugin/cli"), { recursive: true });
 copyFileSync(bundle, resolve(root, "plugin/cli/clodable.mjs"));
 
 // Keep the plugin, the CLI and the marketplace on one version. Once a release has pinned the
-// marketplace's entry to its tag (scripts/release.mjs), the pin names this version's tag too.
-const version = JSON.parse(
+// marketplace's entry to its tag (scripts/release.mts), the pin names this version's tag too.
+const { version } = JSON.parse(
   readFileSync(resolve(root, "packages/cli/package.json"), "utf8"),
-).version;
+) as { version: string };
 for (const file of ["plugin/.claude-plugin/plugin.json", ".claude-plugin/marketplace.json"]) {
   const path = resolve(root, file);
-  const json = JSON.parse(readFileSync(path, "utf8"));
+  const json = JSON.parse(readFileSync(path, "utf8")) as VersionedManifest;
   if (json.version !== undefined) json.version = version;
   if (json.metadata?.version !== undefined) json.metadata.version = version;
   for (const plugin of json.plugins ?? []) {

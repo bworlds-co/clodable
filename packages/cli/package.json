@@ -30,7 +30,7 @@
     "supabase"
   ],
   "scripts": {
-    "build": "node build.mjs",
+    "build": "tsx build.mts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "dev": "tsx src/index.ts"
