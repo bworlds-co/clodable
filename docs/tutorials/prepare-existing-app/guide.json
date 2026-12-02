@@ -1,0 +1,275 @@
+{
+  "id": "prepare-existing-app",
+  "title": {
+    "en": "Prepare your existing app",
+    "fr": "Reprendre votre projet avec Clodable"
+  },
+  "description": {
+    "en": "Open your folder, save to GitHub, and prepare hosting.",
+    "fr": "Votre application est déjà sur votre ordinateur ? Ouvrez-la dans Claude, enregistrez son code sur GitHub et mettez-la en ligne quand elle est prête."
+  },
+  "pages": [
+    {
+      "title": {
+        "en": "Prepare your existing app",
+        "fr": "Reprendre votre projet avec Clodable"
+      },
+      "subtitle": {
+        "en": "Start with the folder that already contains your app.",
+        "fr": "Ouvrez le dossier de votre application dans Claude pour continuer à la faire évoluer."
+      },
+      "sections": [
+        {
+          "shared": "install"
+        },
+        {
+          "id": "folder",
+          "title": {
+            "en": "Open your existing folder in Code",
+            "fr": "Ouvrir le dossier de votre application"
+          },
+          "blocks": [
+            {
+              "type": "columns",
+              "ratio": "wide-left",
+              "columns": [
+                [
+                  {
+                    "type": "text",
+                    "text": {
+                      "en": "Click {{external:code}} (the **</>** icon), then {{external:new}}. Choose {{external:computer}}, then the folder menu → {{external:openFolder}}.",
+                      "fr": "Dans Claude, ouvrez l’onglet {{external:code}} (icône **</>**), puis cliquez sur {{external:new}}. Choisissez {{external:computer}}, puis le menu des dossiers → {{external:openFolder}}."
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": {
+                      "en": "Select your app’s existing folder and click {{external:open}}. Send `/clodable` to open the panel.",
+                      "fr": "Choisissez le dossier qui contient votre application, puis cliquez sur {{external:open}}. Dans la conversation, envoyez `/clodable` pour afficher le panneau."
+                    }
+                  }
+                ],
+                [
+                  {
+                    "type": "image",
+                    "asset": "switch-to-code",
+                    "width": 170
+                  }
+                ]
+              ]
+            },
+            {
+              "type": "image",
+              "asset": "existing-folder",
+              "width": 640
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Prepare and save your app",
+        "fr": "Enregistrer votre application sur GitHub"
+      },
+      "subtitle": {
+        "en": "Clodable checks the setup before saving.",
+        "fr": "Commencez par vérifier que votre application fonctionne bien avec Clodable."
+      },
+      "sections": [
+        {
+          "shared": "startup"
+        },
+        {
+          "id": "prepare",
+          "title": {
+            "en": "Prepare the app if needed",
+            "fr": "Vérifier l’application avec Claude"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "text": {
+                "en": "If the panel offers {{ui:prepare}}, click it. Claude adapts the setup and checks your app’s existing features.",
+                "fr": "Si le bouton {{ui:prepare}} apparaît, cliquez dessus. Claude vous explique les ajustements nécessaires, puis vous aide à les faire."
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "Answer any questions and review the preview.",
+                "fr": "Répondez à ses questions, puis essayez votre application dans l’aperçu."
+              }
+            },
+            {
+              "type": "image",
+              "asset": "prepare-button",
+              "width": 430
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "Already compatible? Go straight to {{ui:saving}}.",
+                "fr": "Si votre application fonctionne déjà avec Clodable, passez à {{ui:saving}}."
+              },
+              "tone": "note"
+            }
+          ]
+        },
+        {
+          "id": "saving",
+          "title": {
+            "en": "Save privately to GitHub",
+            "fr": "Enregistrer votre travail sur GitHub"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "text": {
+                "en": "Click {{ui:saving}}. If asked, choose {{ui:connectGithub}} and follow the sign-in steps.",
+                "fr": "Cliquez sur {{ui:saving}}. Si Clodable vous le demande, cliquez sur {{ui:connectGithub}} et connectez-vous à votre compte."
+              }
+            },
+            {
+              "type": "columns",
+              "ratio": "equal",
+              "columns": [
+                [
+                  {
+                    "type": "text",
+                    "text": {
+                      "en": "Check your account and app name, then click {{ui:createPrivate}}. Wait for the saved confirmation.",
+                      "fr": "Vérifiez le compte GitHub affiché et le nom de votre application. Cliquez sur {{ui:createPrivate}}, puis attendez le message de confirmation."
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": {
+                      "en": "Your code is private. Saving does not publish your app.",
+                      "fr": "Votre code est enregistré en privé sur GitHub. Cette étape ne met pas votre application en ligne."
+                    },
+                    "tone": "note"
+                  }
+                ],
+                [
+                  {
+                    "type": "image",
+                    "asset": "save-private",
+                    "width": 330
+                  }
+                ]
+              ]
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "**Already connected to GitHub?** Choose {{ui:setupHere}} to use that existing app.",
+                "fr": "**Votre application est déjà sur GitHub ?** Cliquez sur {{ui:setupHere}} pour conserver le même projet GitHub."
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "**Setup needs help?** Choose {{ui:help}}, check the preview, then return to the saving panel.",
+                "fr": "**Vous êtes bloqué ?** Cliquez sur {{ui:help}}. Vérifiez ensuite le résultat dans l’aperçu, puis revenez au panneau pour enregistrer votre application."
+              },
+              "tone": "muted"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Prepare hosting. Go live.",
+        "fr": "Mettre votre application en ligne"
+      },
+      "subtitle": {
+        "en": "Saving keeps your code. Publishing makes the site public.",
+        "fr": "Connectez Netlify pour héberger votre application, puis publiez-la quand vous êtes prêt."
+      },
+      "sections": [
+        {
+          "id": "hosting",
+          "title": {
+            "en": "Set up hosting",
+            "fr": "Connecter votre compte Netlify"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "text": {
+                "en": "**Already online?** Tell Claude the current host and web address so it can check your setup. Use the steps below when your app has no hosting.",
+                "fr": "**Votre application est déjà en ligne ?** Donnez à Claude son adresse et le nom de l’hébergeur pour qu’il vérifie la configuration. Sinon, suivez les étapes ci-dessous."
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "Choose {{ui:hosting}}, then {{ui:netlifyTokens}}. Sign in and create a personal access token named **Clodable**.",
+                "fr": "Cliquez sur {{ui:hosting}}, puis sur {{ui:netlifyTokens}}. Sur Netlify, connectez-vous et créez un token personnel nommé **Clodable**. Ce token permet à Clodable de publier votre application sur Netlify."
+              }
+            },
+            {
+              "type": "image",
+              "asset": "hosting",
+              "width": 435
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "Paste the token into {{ui:netlifyToken}} and click {{ui:connect}}. Choose your team if asked, then click {{ui:createAddress}}.",
+                "fr": "Collez ce token dans le champ {{ui:netlifyToken}}, puis cliquez sur {{ui:connect}}. Choisissez votre équipe si Clodable vous le demande, puis cliquez sur {{ui:createAddress}}."
+              }
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "Keep tokens in the panel, not the conversation.",
+                "fr": "Collez le token dans le panneau Clodable, sans l’envoyer dans la conversation."
+              },
+              "tone": "muted"
+            },
+            {
+              "type": "link",
+              "ref": "netlifyTokens"
+            }
+          ]
+        },
+        {
+          "id": "publish",
+          "title": {
+            "en": "Publish when you’re ready",
+            "fr": "Publier votre application"
+          },
+          "blocks": [
+            {
+              "type": "text",
+              "text": {
+                "en": "Try your app in the preview and resolve any checks Clodable reports. Press {{ui:publish}}. When {{ui:live}} appears, open the web address and try the app there.",
+                "fr": "Essayez votre application dans l’aperçu. Quand tout fonctionne, cliquez sur {{ui:publish}}. Dès que le message {{ui:live}} apparaît, ouvrez le lien et vérifiez aussi la version en ligne."
+              }
+            },
+            {
+              "type": "image",
+              "asset": "publish",
+              "width": 650
+            },
+            {
+              "type": "text",
+              "text": {
+                "en": "**Uses sign-in or a database?** Ask Claude to check your existing services and settings before publishing. If you need a new backend, let Claude guide you through {{ui:backend}} and review the account and cost shown in the panel.",
+                "fr": "**Votre application a des comptes utilisateurs ou une base de données ?** Demandez à Claude de vérifier leur configuration avant de publier. S’il vous propose {{ui:backend}}, suivez ses instructions et vérifiez le compte et le coût avant de confirmer."
+              },
+              "tone": "muted"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "captureNotes": {
+    "en": "Real screenshots from demo workspaces. Example accounts are shown. No live app was published for this guide.",
+    "fr": "Captures réelles d’environnements de démonstration. Les comptes affichés sont des exemples. Aucune application n’a été publiée pour ce guide."
+  }
+}

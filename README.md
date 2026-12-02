@@ -29,9 +29,17 @@
 
 ## Get started
 
-**You'll need** a Mac, [Claude Desktop](https://claude.com/download) on a paid Claude plan, and a free GitHub account.
+Choose the guide that matches your starting point. Each includes installation, screenshots and the first-time setup.
 
-**1. Add Clodable.** In Claude Desktop, open **Customize › Plugins › Add › Add marketplace › Add from a repository**, and enter:
+| Start with | What you'll do | English | Français |
+|---|---|---|---|
+| **An idea for a new app** | Describe it to Claude, try the preview and save your work | [Create an app](docs/tutorials/install-clodable/README.md) | [Créer une application](docs/tutorials/install-clodable/README.fr.md) |
+| **An app in a folder on your computer** | Open your project, prepare it if needed, save privately to GitHub and put it online | [Use your existing app](docs/tutorials/prepare-existing-app/README.md) | [Reprendre votre projet](docs/tutorials/prepare-existing-app/README.fr.md) |
+| **An app built with Lovable** | Import it from GitHub, then follow the guided move in the Clodable panel | [Start moving from Lovable](docs/tutorials/move-from-lovable/README.md) | [Passer de Lovable à Clodable](docs/tutorials/move-from-lovable/README.fr.md) |
+
+**You'll need** a Mac and [Claude Desktop](https://claude.com/download) on a paid Claude plan. A free GitHub account is needed when you're ready to save or import an app; you can start a new app locally first.
+
+**1. Add Clodable.** In Claude Desktop, open **Plugins › Add › Add marketplace › Add from a repository**, and enter:
 
 ```
 bworlds-co/clodable
@@ -41,13 +49,20 @@ Then **Sync**, and click **Add** next to Clodable under **Discover**.
 
 <img src="docs/assets/install-add.png" alt="Claude Desktop's Plugins page: Add opens a menu with Add marketplace, then the address field holds github.com/bworlds-co/clodable, beside a Sync button." width="640">
 
-**2. Open an empty folder** in the **Code** tab. The Clodable bar appears above the message box.
+**2. Open your app's folder.** You can install Clodable from Chat or Code. To work on your app, open the **Code** tab, click **New**, select **This computer**, then use the folder menu → **Open folder…**.
+
+- **New app or GitHub import:** choose an empty folder.
+- **Existing local app:** choose the folder that already contains your app.
 
 <img src="docs/assets/install-open.png" alt="Claude Desktop's sidebar with the Code tab and New, then the Clodable bar's Bring an app from GitHub button." width="640">
 
-**3. Describe your app** in your own words, or press **Bring an app from GitHub**.
+**3. Get started with your app.** Describe a new app in your own words, or press **Bring an app from GitHub** to import one. For an existing local app, send `/clodable` to open the panel, then follow the existing-app guide above.
 
 <img src="docs/assets/install-describe.png" alt="The message box with a request to build a book-sharing app, in a folder called my-first-app." width="640">
+
+> **On first launch:** Clodable checks the tools it needs and may download some to your computer. This can take a few minutes. If **Install Git** appears, click it and follow Apple's window. Once installation is complete, return to Clodable and click **Check again**.
+
+**Saving and publishing are separate.** **Set up saving** connects your app to GitHub; new apps are saved privately. When you're ready to put it online, **Set up hosting** guides you through connecting Netlify, and **Publish** makes it live. If your app is already hosted, tell Claude where before changing its setup.
 
 <details>
 <summary>Something didn't show up?</summary>
@@ -55,39 +70,11 @@ Then **Sync**, and click **Add** next to Clodable under **Discover**.
 - **Clodable isn't in Discover:** set its **Source** filter to **clodable**.
 - **No bar:** type `/clodable` and the panel opens beside the chat. If the chat says “/clodable isn't a command here.” while the panel opens, carry on: Clodable is running.
 - **Still nothing:** type `/status` in the **Code** tab. The **Claude Code** row needs 2.1.286 or later.
-- The first run may ask to install Apple's developer tools, which takes a few minutes.
 - Already use Claude Code in Terminal? `claude plugin install clodable --marketplace bworlds-co/clodable` does step 1.
 
 More in [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 </details>
-
-### Start from an idea
-
-1. **Describe your app** in the message box, in your own words. For example: “Make a simple app for sharing books with my neighbours. Start with sample books.”
-   - You should see a first version in the preview beside the chat. Claude tells you it's only on this computer for now, and the bar says “Only on this computer”.
-   - If Claude only talks it through, ask it to build a first version. If the preview doesn't open, ask Claude: “Show me my app's preview.”
-2. **Keep it.** Press **Set up saving** in the bar, or tell Claude you want to keep your app.
-   - You should see the panel name your GitHub account, “Save to @you · Private”. Nothing is created yet: check the app's name, then press **Create private app**. Clodable says “Saved to your private app on GitHub.”, and from then on saves your app after each of Claude's replies.
-   - If the panel shows ✕ next to GitHub account, press **Connect GitHub** and enter the one-time code at github.com/login/device. If it shows **Install Git**, press it and follow Apple's window, then press **Check again**. If it says “Your local app needs a little preparation before saving.”, press **Ask Claude for help**, then **Create private app** again.
-3. **Put it online, when you're ready.** The bar says “Not on the web yet”. Press **Set up hosting** and follow the panel: a free Netlify account, a token you paste in the panel, then **Create my web address**. Then press **Publish**.
-   - You should see **You're live**, with your site's address.
-
-When your app needs sign-in or data that people share, ask Claude: Clodable adds a backend on your own Supabase (free to start), after you choose the account in the panel.
-
-### Bring an app you already have
-
-Your app needs to be on GitHub first: Lovable [puts it there in one click](https://docs.lovable.dev/integrations/github).
-
-1. **Press Bring an app from GitHub** in the Clodable bar.
-   - You should see the Clodable panel beside the chat. The first time, it gets the tools it needs.
-   - If the panel shows **Install Git**, press it and follow Apple's window, then press **Check again**.
-2. **Bring your app in.** If the panel asks, press **Connect GitHub** and enter the one-time code at github.com/login/device. Paste your app's GitHub address, or press **Show my repositories** and pick it. Then press **Bring it in**.
-   - You should see your app in the preview beside the chat, and “Your app is ready. Ask Claude for any change.” Claude then looks at your app and asks, one question at a time, what the code can't tell: where its data lives, and how its site goes live.
-
-Putting your site online, adding a backend: Clodable sets them up in your own Netlify and Supabase accounts when you need them (both free to start). On Lovable Cloud, ask Claude to move you off Lovable, or type `/move-off-lovable` ([how it goes](#move-off-lovable-to-a-stack-you-own)).
-
-Stuck? See [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## Why Clodable
 
@@ -138,7 +125,7 @@ Clodable is built and tested with apps it starts from your idea, and with apps m
 - **Your computer:** a Mac with Claude Desktop. Windows hasn't been tested yet, and the move off Lovable doesn't run there yet.
 - **Your language:** French or English. Clodable follows Claude Code's response language when set; otherwise, on a Mac, it uses your primary system language. Other languages fall back to English. There is no separate language setting, and this does not translate the app you are building.
 
-Apps made with other AI app builders haven't been tested yet. A React app built with Vite may already work, since that's what Clodable's preview runs. Apps built with Next.js don't work yet. Moving off a builder works for Lovable only, for now.
+Apps made with other AI app builders haven't been tested yet. A React app built with Vite may already work; Next.js apps aren't supported as-is. If your local app needs adapting, the panel offers **Prepare my app for saving**. Claude explains the changes needed and helps you check the result before you set up saving. Follow the [existing-app guide](docs/tutorials/prepare-existing-app/README.md). Moving off a builder works for Lovable only, for now.
 
 </details>
 
