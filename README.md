@@ -21,7 +21,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/hero.png" alt="A bakery website running locally with Clodable's preview toolbar: the headline is highlighted for editing, and a phone preview sits beside it." width="100%">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/hero.png">
+    <img src="docs/assets/clodable-demo.gif" alt="Clodable in Claude Desktop: ask for a new headline, preview the change, and click Publish." width="100%">
+  </picture>
 </p>
 
 ## Get started
@@ -34,34 +37,44 @@ Choose the guide that matches your starting point. Each includes installation, s
 | **An app in a folder on your computer** | Open your project, prepare it if needed, save privately to GitHub and put it online | [Use your existing app](docs/tutorials/prepare-existing-app/README.md) | [Reprendre votre projet](docs/tutorials/prepare-existing-app/README.fr.md) |
 | **An app built with Lovable** | Import it from GitHub, then follow the guided move in the Clodable panel | [Start moving from Lovable](docs/tutorials/move-from-lovable/README.md) | [Passer de Lovable à Clodable](docs/tutorials/move-from-lovable/README.fr.md) |
 
-### Before you start
+**You'll need** a Mac and [Claude Desktop](https://claude.com/download) on a paid Claude plan. A free GitHub account is needed when you're ready to save or import an app; you can start a new app locally first.
 
-- A Mac with [Claude Desktop](https://claude.com/download), up to date. To check, type `/status` in its **Code** tab: the **Claude Code** row should show 2.1.286 or later.
-- A paid Claude plan. See the [plan guidance](#what-works-today) for company apps.
-- A GitHub account (free) when you're ready to save or import an app. You can start a new app locally before connecting GitHub, and a local app does not need to be on GitHub already.
+**1. Add Clodable.** In Claude Desktop, open **Plugins › Add › Add marketplace › Add from a repository**, and enter:
 
-### Install Clodable
+```
+bworlds-co/clodable
+```
 
-1. Open **Plugins** in Claude Desktop. Choose **Add → Add marketplace → Add from a repository**.
-2. Click **Select a repository** and enter `https://github.com/bworlds-co/clodable`. Select **Use “…”**, then **Sync**.
-3. Click **Add** next to **Clodable**. **Added** confirms installation.
+Then **Sync**, and click **Add** next to Clodable under **Discover**.
 
-You can install the plugin from Chat or Code. To work on your app, open Claude Desktop's **Code** tab, click **New**, select **This computer**, then use the folder menu → **Open folder…**:
+<img src="docs/assets/install-add.png" alt="Claude Desktop's Plugins page: Add opens a menu with Add marketplace, then the address field holds github.com/bworlds-co/clodable, beside a Sync button." width="640">
 
-- **New app or GitHub import:** choose an empty folder for the app.
+**2. Open your app's folder.** You can install Clodable from Chat or Code. To work on your app, open the **Code** tab, click **New**, select **This computer**, then use the folder menu → **Open folder…**.
+
+- **New app or GitHub import:** choose an empty folder.
 - **Existing local app:** choose the folder that already contains your app.
 
-If the Clodable bar doesn't appear, send `/clodable` in that conversation to open the panel. Then follow the guide above for your starting point.
+<img src="docs/assets/install-open.png" alt="Claude Desktop's sidebar with the Code tab and New, then the Clodable bar's Bring an app from GitHub button." width="640">
+
+**3. Get started with your app.** Describe a new app in your own words, or press **Bring an app from GitHub** to import one. For an existing local app, send `/clodable` to open the panel, then follow the existing-app guide above.
+
+<img src="docs/assets/install-describe.png" alt="The message box with a request to build a book-sharing app, in a folder called my-first-app." width="640">
 
 > **On first launch:** Clodable checks the tools it needs and may download some to your computer. This can take a few minutes. If **Install Git** appears, click it and follow Apple's window. Once installation is complete, return to Clodable and click **Check again**.
 
 **Saving and publishing are separate.** **Set up saving** connects your app to GitHub; new apps are saved privately. When you're ready to put it online, **Set up hosting** guides you through connecting Netlify, and **Publish** makes it live. If your app is already hosted, tell Claude where before changing its setup.
 
-**Language:** Clodable supports English and French. It follows Claude Code's response language when set; otherwise, on a Mac, it uses your primary system language. Unsupported or unavailable languages fall back to English. This does not translate the app you're building.
+<details>
+<summary>Something didn't show up?</summary>
 
-Stuck? See [Troubleshooting](docs/TROUBLESHOOTING.md).
+- **Clodable isn't in Discover:** set its **Source** filter to **clodable**.
+- **No bar:** type `/clodable` and the panel opens beside the chat. If the chat says “/clodable isn't a command here.” while the panel opens, carry on: Clodable is running.
+- **Still nothing:** type `/status` in the **Code** tab. The **Claude Code** row needs 2.1.286 or later.
+- Already use Claude Code in Terminal? `claude plugin install clodable --marketplace bworlds-co/clodable` does step 1.
 
-Already use Claude Code in Terminal? `claude plugin install clodable --marketplace bworlds-co/clodable` installs the plugin there.
+More in [Troubleshooting](docs/TROUBLESHOOTING.md).
+
+</details>
 
 ## Why Clodable
 
@@ -78,7 +91,7 @@ AI app builders like Lovable showed that anyone can build an app by describing i
 **Still early.** Clodable works end to end, but it isn't perfect yet, and it changes fast. [Tell us what breaks](https://github.com/bworlds-co/clodable/issues).
 
 <p align="center">
-  <a href="#get-started">Get started</a> · <a href="#how-it-works">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/DECISIONS.md">Decisions</a> · <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="#get-started">Get started</a> · <a href="#how-it-works">How it works</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/DECISIONS.md">Decisions</a> · <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
 ---
@@ -101,16 +114,22 @@ Clodable never uses git words: you see Saved, Publish and Undo. A developer, if 
 
 ## What works today
 
-Clodable is built and tested with apps it starts from your idea, and with apps made with **Lovable**:
+Clodable is built and tested with apps it starts from your idea, and with apps made with **Lovable**.
+
+<details>
+<summary>Which apps, databases, hosts and computers</summary>
 
 - **Your app:** a new one Claude starts from your idea (a React app built with Vite), or either kind Lovable makes, a React app built with Vite or a TanStack Start app.
 - **Your database:** your own Supabase project, or Lovable Cloud, which Clodable moves to a Supabase project in your name. No database yet? Clodable adds one on your own Supabase when your app needs sign-in or saved data.
 - **Your site:** still on Lovable's hosting, on Netlify after the move, or on any host that deploys from GitHub, such as Vercel, Netlify or Cloudflare. Not online yet? Clodable puts it on your own Netlify, and each Publish updates it.
 - **Your computer:** a Mac with Claude Desktop. Windows hasn't been tested yet, and the move off Lovable doesn't run there yet.
-
-> **About Claude plans.** Pro and Max are personal plans. For your company's app, use **Claude Team or Enterprise**. In the European Economic Area and Switzerland, Anthropic's [consumer terms](https://www.anthropic.com/legal/consumer-terms) don't allow business use of personal plans. Helping a client set up? Follow the [onboarding playbook](docs/ONBOARDING.md).
+- **Your language:** French or English. Clodable follows Claude Code's response language when set; otherwise, on a Mac, it uses your primary system language. Other languages fall back to English. There is no separate language setting, and this does not translate the app you are building.
 
 Apps made with other AI app builders haven't been tested yet. A React app built with Vite may already work; Next.js apps aren't supported as-is. If your local app needs adapting, the panel offers **Prepare my app for saving**. Claude explains the changes needed and helps you check the result before you set up saving. Follow the [existing-app guide](docs/tutorials/prepare-existing-app/README.md). Moving off a builder works for Lovable only, for now.
+
+</details>
+
+> **About Claude plans.** Pro and Max are personal plans. For your company's app, use **Claude Team or Enterprise**. In the European Economic Area and Switzerland, Anthropic's [consumer terms](https://www.anthropic.com/legal/consumer-terms) don't allow business use of personal plans. Helping a client set up? Follow the [onboarding playbook](docs/ONBOARDING.md).
 
 ## Move off Lovable, to a stack you own
 
@@ -182,6 +201,9 @@ Claude's activity is written in plain words ("Updated the Pricing page", "Change
 
 ## How it works
 
+<details>
+<summary>From a change in the chat to your live site, on plain GitHub Flow</summary>
+
 ```
 YOUR COMPUTER · Claude Desktop
   1. Ask for a change
@@ -198,7 +220,12 @@ Underneath it's plain **GitHub Flow**: one draft branch per person, one pull req
 
 **Your database is the one exception.** Like Lovable, your preview uses your real data, and database changes apply when you confirm them. Claude is told to make them additive, so your live site keeps working until you publish.
 
+</details>
+
 ## For developers
+
+<details>
+<summary>Build, test and run Clodable from source</summary>
 
 You need Node.js 20.19 or newer, pnpm 10 and git. `pnpm test:plugin` also needs the Claude Code CLI.
 
@@ -230,7 +257,7 @@ node <repo>/packages/cli/dist/clodable.mjs publish
 ```bash
 claude --plugin-dir ./plugin
 ```
-It reloads as you edit, and replaces an installed Clodable for that session. Claude Desktop can't take `--plugin-dir`: set `CLAUDE_CODE_PLUGIN_DIRS` to the absolute path of this folder's `plugin` in the `env` of `~/.claude/settings.json`, and remove it when you're done ([Working on the Claude plugin](CONTRIBUTING.md#working-on-the-claude-plugin) has the details). `claude plugin install clodable --marketplace "$PWD"` installs the release the marketplace names, from GitHub: what builders get. Clodable only acts in apps it set up, so your other projects are unaffected.
+It reloads as you edit, and replaces an installed Clodable for that session. Claude Desktop can't take `--plugin-dir`: set `CLAUDE_CODE_PLUGIN_DIRS` to the absolute path of this folder's `plugin` in the `env` of `~/.claude/settings.json`, and remove it when you're done ([Working on the Claude plugin](.github/CONTRIBUTING.md#working-on-the-claude-plugin) has the details). `claude plugin install clodable --marketplace "$PWD"` installs the release the marketplace names, from GitHub: what builders get. Clodable only acts in apps it set up, so your other projects are unaffected.
 
 | Package | What it is |
 |---|---|
@@ -242,6 +269,8 @@ It reloads as you edit, and replaces an installed Clodable for that session. Cla
 | [`examples`](examples) | Faithful Lovable apps, classic Vite and TanStack Start, for development |
 
 Clodable is built for Claude: Claude reads your app and decides, and the CLI does the exact work (keys, accounts, your data, the checks). Your app itself doesn't depend on Clodable. It's plain code on your GitHub, your data in your Supabase, your site on your host: that's the "no lock-in" promise.
+
+</details>
 
 ## What Clodable will never do
 
@@ -256,7 +285,7 @@ Clodable is built for Claude: Claude reads your app and decides, and the CLI doe
 
 ## Who makes Clodable
 
-BWorlds, a small company that helps people own their AI-built apps. Clodable is free and MIT, sends us nothing, and has no paid tier. We earn from optional help with moves off Lovable and from audits, never from Clodable.
+[BWorlds](https://www.bworlds.co), a small company that helps people own their AI-built apps. Clodable is free and MIT, sends us nothing, and has no paid tier. We earn from optional help with moves off Lovable and from audits, never from Clodable.
 
 ## Status
 
