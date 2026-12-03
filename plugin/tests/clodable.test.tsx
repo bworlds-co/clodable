@@ -5990,7 +5990,7 @@ describe("the tools Clodable needs", () => {
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(seen.fetched?.CLODABLE_NODE_NAME).toBe("node-v24.21.0-darwin-arm64");
-    expect(env.PATH.startsWith(`${BIN}:`)).toBe(true);
+    expect(env.PATH?.startsWith(`${BIN}:`)).toBe(true);
     expect(seen.node).toBe(OURS);
   });
 
