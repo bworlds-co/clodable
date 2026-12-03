@@ -30,6 +30,7 @@ import type {
   ClodableStep,
 } from "../types/index.d.ts";
 import { DONE_SHOWN_MS, doneSaid, justDone, savingNow, stoppedBy } from "./activity.ts";
+import { LOGO } from "./brand.ts";
 import {
   eventReader,
   lastResult,
@@ -42,6 +43,17 @@ import {
   toVersion,
   type Version,
 } from "./cli.ts";
+import {
+  FRENCH_INTERFACE_CONTEXT,
+  INSPECT_APP_DETAILS,
+  KEEP_LOVABLE_WORKING,
+  LOCAL_APP_CONTEXT,
+  LOCAL_PREPARATION_CONTEXT,
+  MOVE_CHECKPOINT_CONTEXT,
+  MOVE_TURN_CONTEXT,
+  PREPARE_APP_DETAILS,
+  SETUP_HELP_DETAILS,
+} from "./context.ts";
 import { safeToolDetails } from "./diagnostics.ts";
 import { githubSignInOutput } from "./github.ts";
 import {
@@ -165,10 +177,6 @@ const activity = atom({ plugin: "clodable", key: "activity" }, {
   steps: [],
 } as ClodableActivity);
 const checks = atom({ plugin: "clodable", key: "checks" }, [] as ClodableCheck[]);
-
-/** The clod, Clodable's mark (packages/design/src/logo.ts). Its pixels stay whole at 16 and 24 px. */
-const LOGO =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#3B1A10" d="M9 0h3v1h-3zM7 1h2v1h-2zM12 1h1v1h-1zM6 2h1v1h-1zM12 2h1v1h-1zM4 3h2v1h-2zM12 3h1v1h-1zM3 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h2v1h-2zM15 11h1v1h-1zM2 12h1v1h-1zM14 12h1v1h-1zM2 13h2v1h-2zM7 13h3v1h-3zM13 13h2v1h-2zM4 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM4 15h3v1h-3zM10 15h3v1h-3z"/><path fill="#E88858" d="M9 1h3v1h-3zM7 2h5v1h-5zM6 3h6v1h-6zM4 4h9v1h-9zM3 5h11v1h-11zM2 6h12v1h-12zM2 7h2v1h-2zM6 7h4v1h-4zM12 7h2v1h-2zM1 8h3v1h-3zM6 8h4v1h-4zM12 8h3v1h-3zM1 9h6v1h-6zM9 9h6v1h-6zM1 10h14v1h-14zM2 11h13v1h-13zM3 12h11v1h-11zM4 13h3v1h-3zM10 13h3v1h-3zM5 14h1v1h-1zM11 14h1v1h-1z"/><path fill="#2A140C" d="M4 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM10 8h2v1h-2zM7 9h2v1h-2z"/></svg>';
 
 // Module state: lost on hot reload, and that's fine for all of these.
 /** The session's folder, as last read (`syncFolder`): Desktop may move the session after it starts. */
@@ -411,7 +419,7 @@ async function syncFolder($: EngineInterface): Promise<string> {
     const before = cwd;
     cwd = now;
     if (before) {
-      note($, `the session moved from ${before} to ${now}`);
+      recordDiagnostic($, `the session moved from ${before} to ${now}`);
       await lookAtFolder($);
     }
   }
@@ -425,7 +433,7 @@ async function lookAtFolder($: EngineInterface) {
   checksRequested = false;
   checksFailed = null;
   checksDetails = "";
-  if ((await read($, checks)).length) await update<ClodableCheck[]>($, checks, () => []);
+  if ((await read($, checks)).length) await update($, checks, () => []);
   inApp = (await $.fs.exists(".clodable/config.json").catch(() => false)) ? true : null;
   emptyFolder = false;
   hasLocalApp = false;
@@ -466,7 +474,7 @@ async function lookAtFolder($: EngineInterface) {
   await runtimeReady;
   // The bar says "getting ready" until the new folder's status is in.
   if ((await read($, status)) !== null) {
-    await update<ClodableStatus | ClodableNotReady | null>($, status, () => null);
+    await update($, status, () => null);
   }
   $.ui.invalidate("ui.render");
   background(present($));
@@ -480,7 +488,7 @@ async function lookAtFolder($: EngineInterface) {
   background(
     (async () => {
       const surfaces: readonly string[] = await $.session.surfaces().catch(() => []);
-      note($, `in ${cwd}: surfaces=${JSON.stringify(surfaces)}`);
+      recordDiagnostic($, `in ${cwd}: surfaces=${JSON.stringify(surfaces)}`);
       if (surfaces.includes("desktop") && (await isApp())) await startPreview($);
     })(),
   );
@@ -488,7 +496,7 @@ async function lookAtFolder($: EngineInterface) {
 
 /** Recent notes on what Clodable tried, for developers: .clodable/local/clodable.log (never saved). */
 const notes: string[] = [];
-function note($: EngineInterface, line: string) {
+function recordDiagnostic($: EngineInterface, line: string) {
   notes.push(`${new Date().toISOString()} ${line}`);
   if (notes.length > 200) notes.shift();
   // Only in an app Clodable set up: anywhere else, nothing is written, not even a log.
@@ -535,7 +543,7 @@ function ensureTools($: EngineInterface): Promise<void> {
       hint: "Check your connection, then press Check again. Your files are still here.",
       details: safeToolDetails(String(error)),
     };
-    note($, `tools: ${toolsProblem.details}`.slice(0, 400));
+    recordDiagnostic($, `tools: ${toolsProblem.details}`.slice(0, 400));
     $.ui.invalidate("ui.render");
   });
   return toolsReady;
@@ -582,7 +590,7 @@ async function prepareTools($: EngineInterface) {
   const path = (await $.env.get("PATH").catch(() => undefined)) ?? "";
   // A PATH that can't be read is left alone: replacing it would lose every tool on it.
   if (!path) {
-    note($, "tools: the session's PATH couldn't be read; left as it is");
+    recordDiagnostic($, "tools: the session's PATH couldn't be read; left as it is");
     if (!own) throw new Error("The session's PATH couldn't be read and Node.js is unavailable.");
     return;
   }
@@ -631,7 +639,7 @@ async function setPath($: EngineInterface, before: string, after: string) {
   await $.env.set("PATH", after);
   if (await nodeAt($, "node")) return;
   await $.env.set("PATH", before);
-  note($, "tools: Node.js didn't run with Clodable's PATH; the session's own is back");
+  recordDiagnostic($, "tools: Node.js didn't run with Clodable's PATH; the session's own is back");
 }
 
 /** The full path of this Node.js, when it runs and is recent enough for Clodable. */
@@ -649,11 +657,13 @@ function argv($: EngineInterface, args: string[]): string[] {
 }
 
 /** What the CLI needs to know beside its arguments: where the tools Clodable fetched live. */
-const cliEnv = ($: EngineInterface): Record<string, string> => ({
-  ...(toolsDir ? { CLODABLE_TOOLS_DIR: toolsDir } : {}),
-  CLODABLE_RUNTIME_SOURCE: `${$.plugin.root}/cli/clodable.mjs`,
-  CLODABLE_LANGUAGE: getLocale(),
-});
+function cliEnv($: EngineInterface): Record<string, string> {
+  return {
+    ...(toolsDir ? { CLODABLE_TOOLS_DIR: toolsDir } : {}),
+    CLODABLE_RUNTIME_SOURCE: `${$.plugin.root}/cli/clodable.mjs`,
+    CLODABLE_LANGUAGE: getLocale(),
+  };
+}
 
 /** The longest the engine lets `$.process.run` take; it refuses to start anything asking for more. */
 const MAX_RUN_MS = 10 * 60_000;
@@ -684,7 +694,7 @@ async function cli(
     });
     return lastResult(out.stdout, out.stderr);
   } catch (error) {
-    note($, `${args[0]} didn't run: ${String(error)}`.slice(0, 400));
+    recordDiagnostic($, `${args[0]} didn't run: ${String(error)}`.slice(0, 400));
     return {
       type: "result",
       ok: false,
@@ -725,7 +735,7 @@ async function streamCli(
         },
       },
     };
-  const read = eventReader();
+  const readEvents = eventReader();
   let result: Result | undefined;
   try {
     const where = await syncFolder($);
@@ -741,7 +751,7 @@ async function streamCli(
       ...(input !== undefined ? { input } : {}),
     })) {
       if (chunk.stream !== "stdout") continue;
-      for (const event of read(chunk.text)) {
+      for (const event of readEvents(chunk.text)) {
         if (event.type === "step") await onStep(event);
         else if (event.type === "result") result = event;
       }
@@ -758,7 +768,7 @@ async function flow(
   args: string[],
   kind: "publishing" | "undoing",
 ): Promise<Result> {
-  await update<ClodableActivity>($, activity, () => ({ kind, steps: [] }));
+  await update($, activity, () => ({ kind, steps: [] }));
   const steps: ClodableStep[] = [];
   const { result, failure } = await streamCli($, args, async (event) => {
     const index = steps.findIndex((s) => s.id === event.id);
@@ -770,7 +780,7 @@ async function flow(
     };
     if (index >= 0) steps[index] = next;
     else steps.push(next);
-    await update<ClodableActivity>($, activity, (a) => ({ ...a, steps: [...steps] }));
+    await update($, activity, (a) => ({ ...a, steps: [...steps] }));
   });
   if (failure !== undefined) {
     return {
@@ -816,7 +826,7 @@ async function refreshStatus($: EngineInterface) {
     ? ({ ...toStatus(result.data), ...savingWhere } as ClodableStatus)
     : notReady(result.error);
   if (!same(await read($, status), next)) {
-    await update<ClodableStatus | ClodableNotReady | null>($, status, () => next);
+    await update($, status, () => next);
   }
 }
 
@@ -856,7 +866,7 @@ async function refreshChecks($: EngineInterface) {
   if (checksFailed) {
     localGeneration++;
     localFolder = null;
-    if ((await read($, checks)).length) await update<ClodableCheck[]>($, checks, () => []);
+    if ((await read($, checks)).length) await update($, checks, () => []);
   } else {
     localGeneration++;
     localFolder = localAppOf(result.data as ClodableCheck[]) ?? null;
@@ -865,7 +875,7 @@ async function refreshChecks($: EngineInterface) {
       hasLocalApp = localFolder.contents !== "empty";
     }
     if (!same(await read($, checks), result.data))
-      await update<ClodableCheck[]>($, checks, () => result.data as ClodableCheck[]);
+      await update($, checks, () => result.data as ClodableCheck[]);
   }
   $.ui.invalidate("ui.render");
   return result;
@@ -876,14 +886,17 @@ async function refreshChecks($: EngineInterface) {
 async function saveNow($: EngineInterface, message: string): Promise<string | undefined> {
   const a = await read($, activity);
   if (a.kind === "publishing" || a.kind === "undoing") return undefined;
-  await update<ClodableActivity>($, activity, savingNow);
+  await update($, activity, savingNow);
   const result = await cli($, ["save", "-m", message]);
-  await update<ClodableActivity>($, activity, (x) =>
-    x.kind !== "saving"
-      ? x
-      : result.error?.code === "secret-found"
-        ? { kind: "failed", steps: [], error: result.error }
-        : { kind: "idle", steps: [] },
+  await update(
+    $,
+    activity,
+    (x): ClodableActivity =>
+      x.kind !== "saving"
+        ? x
+        : result.error?.code === "secret-found"
+          ? { kind: "failed", steps: [], error: result.error }
+          : { kind: "idle", steps: [] },
   );
   if (!result.ok && result.error?.code !== "not-a-repo" && result.error?.code !== "secret-found") {
     $.ui.toast(t("Couldn't save: {0}", { 0: result.error?.message ?? t("unknown problem") }));
@@ -912,16 +925,20 @@ async function publishNow($: EngineInterface) {
         data.deploy === "unknown" ||
         (data.site && data.site.state !== "live"));
     const at = Date.now();
-    await update<ClodableActivity>($, activity, (x) => ({
-      kind: deliveryPending ? "idle" : "published",
-      steps: x.steps,
-      title: data.title,
-      url: data.url ?? null,
-      at,
-      ...(onLovable ? { onLovable, lovableUrl: data.lovableUrl ?? null } : {}),
-      ...(data.site ? { site: data.site } : {}),
-      ...(data.noHost ? { noHost: true } : {}),
-    }));
+    await update(
+      $,
+      activity,
+      (x): ClodableActivity => ({
+        kind: deliveryPending ? "idle" : "published",
+        steps: x.steps,
+        title: data.title,
+        url: data.url ?? null,
+        at,
+        ...(onLovable ? { onLovable, lovableUrl: data.lovableUrl ?? null } : {}),
+        ...(data.site ? { site: data.site } : {}),
+        ...(data.noHost ? { noHost: true } : {}),
+      }),
+    );
     sayDoneUntil($, at);
     $.ui.toast(
       deliveryPending
@@ -944,7 +961,7 @@ async function publishNow($: EngineInterface) {
       );
     }
   } else {
-    await update<ClodableActivity>($, activity, stoppedBy(result.error));
+    await update($, activity, stoppedBy(result.error));
   }
   await refreshStatus($);
   // Moving off Lovable: a Publish moves the move on (the site is live there now).
@@ -957,7 +974,7 @@ async function publishNow($: EngineInterface) {
  */
 function sayDoneUntil($: EngineInterface, at: number) {
   $.clock.after(DONE_SHOWN_MS, () => {
-    background(update<ClodableActivity>($, activity, doneSaid(at)).then(() => refreshStatus($)));
+    background(update($, activity, doneSaid(at)).then(() => refreshStatus($)));
   });
 }
 
@@ -994,14 +1011,18 @@ async function undoNow($: EngineInterface, title: string) {
   if (result.ok) {
     const onLovable = result.data?.deploy === "lovable";
     const at = Date.now();
-    await update<ClodableActivity>($, activity, (x) => ({
-      kind: "undone",
-      steps: x.steps,
-      title,
-      url: result.data?.url ?? null,
-      at,
-      ...(onLovable ? { onLovable, lovableUrl: result.data?.lovableUrl ?? null } : {}),
-    }));
+    await update(
+      $,
+      activity,
+      (x): ClodableActivity => ({
+        kind: "undone",
+        steps: x.steps,
+        title,
+        url: result.data?.url ?? null,
+        at,
+        ...(onLovable ? { onLovable, lovableUrl: result.data?.lovableUrl ?? null } : {}),
+      }),
+    );
     sayDoneUntil($, at);
     $.ui.toast(
       onLovable
@@ -1020,7 +1041,7 @@ async function undoNow($: EngineInterface, title: string) {
       );
     }
   } else {
-    await update<ClodableActivity>($, activity, stoppedBy(result.error));
+    await update($, activity, stoppedBy(result.error));
   }
   await refreshStatus($);
 }
@@ -1045,7 +1066,7 @@ async function setWhere($: EngineInterface, key: "backend" | "hosting", value: s
   if (savingWhere[key]) return false;
   savingWhere[key] = value;
   // Shown as answered right away; saving it takes a second or two.
-  await update<ClodableStatus | ClodableNotReady | null>($, status, (current) =>
+  await update($, status, (current) =>
     current?.ready ? ({ ...current, [key]: value } as ClodableStatus) : current,
   );
   $.ui.invalidate("ui.render");
@@ -1184,7 +1205,7 @@ async function moveStep($: EngineInterface, args: string[], input?: string): Pro
     },
     input,
   );
-  if (failure !== undefined) note($, `move ${args[0]}: ${String(failure)}`);
+  if (failure !== undefined) recordDiagnostic($, `move ${args[0]}: ${String(failure)}`);
   moveRun = null;
   const done = result ?? {
     type: "result" as const,
@@ -1193,7 +1214,10 @@ async function moveStep($: EngineInterface, args: string[], input?: string): Pro
   };
   if (!done.ok) {
     moveError = problemOf(done.error, t("That step didn't finish."));
-    note($, `move ${args[0]}: ${done.error?.code} ${done.error?.details ?? ""}`.slice(0, 400));
+    recordDiagnostic(
+      $,
+      `move ${args[0]}: ${done.error?.code} ${done.error?.details ?? ""}`.slice(0, 400),
+    );
   }
   await loadMove($);
   return done;
@@ -1517,10 +1541,12 @@ async function restoreNow($: EngineInterface, sha: string) {
   }
   const a = await read($, activity);
   if (a.kind === "publishing" || a.kind === "undoing" || a.kind === "saving") return;
-  await update<ClodableActivity>($, activity, savingNow);
+  await update($, activity, savingNow);
   const result = await cli($, ["restore", sha]);
-  await update<ClodableActivity>($, activity, (x) =>
-    x.kind === "saving" ? { kind: "idle", steps: [] } : x,
+  await update(
+    $,
+    activity,
+    (x): ClodableActivity => (x.kind === "saving" ? { kind: "idle", steps: [] } : x),
   );
   $.ui.toast(
     !result.ok
@@ -1543,7 +1569,7 @@ let runtimeReady: Promise<boolean> = Promise.resolve(true);
 async function refreshRuntime($: EngineInterface): Promise<boolean> {
   const result = await cli($, ["kit", "--apply", "--runtime"]);
   if (!result.ok) {
-    note($, t("The installed Clodable couldn't be prepared for this app's preview."));
+    recordDiagnostic($, t("The installed Clodable couldn't be prepared for this app's preview."));
     return false;
   }
   if (
@@ -1563,13 +1589,19 @@ async function startPreview($: EngineInterface, attempt = 0): Promise<void> {
   try {
     const result = await $.mcp.call("Claude_Browser", "preview_start", { name: "app" });
     const text = result.content.map((block) => block.text ?? "").join("\n");
-    note($, `preview_start → ${result.isError ? "error" : "ok"}: ${text.slice(0, 300)}`);
+    recordDiagnostic(
+      $,
+      `preview_start → ${result.isError ? "error" : "ok"}: ${text.slice(0, 300)}`,
+    );
     const port = result.isError ? undefined : previewPortIn(text);
     if (!port) return;
     previewUrl = `http://localhost:${port}`;
     $.ui.invalidate("ui.render");
   } catch (error) {
-    note($, `preview_start attempt ${attempt + 1} failed: ${String(error).slice(0, 300)}`);
+    recordDiagnostic(
+      $,
+      `preview_start attempt ${attempt + 1} failed: ${String(error).slice(0, 300)}`,
+    );
     if (attempt < 4) $.clock.after(2000, () => background(startPreview($, attempt + 1)));
   }
 }
@@ -1624,13 +1656,13 @@ async function labelPreview($: EngineInterface, tabId: string, port: string): Pr
         text: labelScript(me, getLocale()),
       });
       const text = result.content.map((block) => block.text ?? "").join("\n");
-      note(
+      recordDiagnostic(
         $,
         `label preview tab ${tabId} → ${result.isError ? "error: " : ""}${text.slice(0, 160)}`,
       );
       if (!result.isError && text.includes("labelled")) return;
     } catch (error) {
-      note($, `label preview tab ${tabId} refused: ${String(error).slice(0, 200)}`);
+      recordDiagnostic($, `label preview tab ${tabId} refused: ${String(error).slice(0, 200)}`);
       break;
     }
   }
@@ -1708,8 +1740,6 @@ async function registerAppTools($: EngineInterface) {
     isDeferred: false,
   });
 }
-
-const INSPECT_APP_DETAILS = `Read Clodable's app_context, then inspect the app's code and safe configuration to understand how it saves data and how visitors reach it. Don't read secret stores or print environment values. Existing source files, package names and deployment configuration are clues, not proof of ownership or whether a site is live. A Supabase address alone does not distinguish Lovable Cloud from the builder's own Supabase. A recorded website address or database client may be stale or a placeholder; neither proves a live website or a connected database. When hosting is unknown, establish whether people already use the site before asking how it is updated. Do not call an unsupported backend "none". Explain the useful conclusion in one plain sentence, without listing filenames or technical clues. Ask one focused question at a time, only when it affects the next step, and wait for the answer before asking about another unknown. Ask in terms of what the builder does (for example, "Do you update the public site by pressing Publish in Lovable?" or "Do people already use this at a web address?"). Don't ask them to name infrastructure types. After they confirm or correct your conclusion, call remember_app for the known facts; leave anything unresolved unknown. Do not create services, connect accounts, publish or change live data. If they already asked for a feature, continue towards that request once these facts are clear. Open a consent view only when an action needs it.`;
 
 async function inspectApp($: EngineInterface) {
   if (inspectingApp || turnActive) return;
@@ -1965,9 +1995,6 @@ async function refreshLanguage($: EngineInterface) {
   }
 }
 
-const FRENCH_INTERFACE_CONTEXT =
-  'Clodable uses natural French: "Publier", "Enregistré", "En ligne", "Aperçu", "Rétablir cette version". Use these labels when referring to its controls. Keep established product and technical terms such as GitHub, Supabase, API and URL. Preserve code identifiers, commands, paths, and the app’s content unless the builder asks to change them.';
-
 // ── Hooks ───────────────────────────────────────────────────────────────────
 
 // Plain-language rows and a save after every reply are what Clodable is, so they aren't options: a
@@ -2216,8 +2243,10 @@ export const register: Register = (on) => {
     if (fixing?.turnId === e.turnId) {
       // Claude is done with it: the save below shows where things stand now.
       fixing = null;
-      await update<ClodableActivity>($, activity, (x) =>
-        x.kind === "failed" ? { kind: "idle", steps: [] } : x,
+      await update(
+        $,
+        activity,
+        (x): ClodableActivity => (x.kind === "failed" ? { kind: "idle", steps: [] } : x),
       );
       $.ui.invalidate("ui.render");
     }
@@ -5936,10 +5965,6 @@ function emailsStep($: EngineInterface, { ui }: StepView) {
   );
 }
 
-/** Said in each request that switches a service: the app keeps working on Lovable until the end. */
-const KEEP_LOVABLE_WORKING =
-  "Keep Lovable's as the fallback when that key isn't set, so the app keeps working on Lovable until the switch.";
-
 /** The services the app reaches through Lovable (AI, its own emails, connectors), one at a time. */
 function servicesStep($: EngineInterface, { ui }: StepView) {
   const { Box } = ui;
@@ -6825,7 +6850,8 @@ async function runSetup($: EngineInterface, args: string[]): Promise<Result | un
   if (cwd !== expected.cwd) return undefined;
   const { result, failure } = outcome;
   if (!result?.ok) {
-    if (failure !== undefined) note($, `setup didn't run: ${String(failure)}`.slice(0, 400));
+    if (failure !== undefined)
+      recordDiagnostic($, `setup didn't run: ${String(failure)}`.slice(0, 400));
     const error = result?.error;
     setupSteps = setupSteps.map((step) =>
       step.state === "running" ? { ...step, state: "failed" } : step,
@@ -6850,16 +6876,6 @@ async function runSetup($: EngineInterface, args: string[]): Promise<Result | un
   setupSteps = [];
   return result;
 }
-
-const MOVE_CHECKPOINT_CONTEXT =
-  "For a migration checkpoint (including what was tested and what remains), use fresh status and the dated rehearsal record, or read move status once. Reply in at most three short paragraphs and 140 words unless explicitly asked for a detailed report: current milestone and live-app boundary; grouped previous checks with their date/scope; remaining services or unknowns and one next action. No task list, per-feature bullets, transcript search or repeated question-card recap. Do not say halfway or call the whole copy healthy/ready when a feature is blocked. Missing evidence means unknown, not never tested. A status question needs no decision; leave next-step controls in the panel.";
-
-const MOVE_TURN_CONTEXT = `Clodable context for this turn: this app has an ongoing move off Lovable. For a migration progress, resume or setup request (including setting up users' emails or an AI provider), call mcp__clodable__open_panel with view: "move" before answering or asking for the next detail, even if earlier replies only described the controls. Opening the panel changes no app data and grants no consent. For an unrelated app request, follow that request without opening the move panel. Read move status only when fresh state is missing; never repeat a copy or create a service just to resume. Use the current clodable-move skill for steps. Keys and account consent stay in the panel; live changes still require explicit approval. ${MOVE_CHECKPOINT_CONTEXT}`;
-
-const LOCAL_APP_CONTEXT = `Clodable context: this folder is not set up for automatic saving. The builder's message in the conversation is the request; do not ask them to repeat it in a panel, type /clodable or press Start from an idea. If they ask to build an app, act on that request directly: make a small, working local prototype with Vite and React, dev and build scripts, and .gitignore excluding node_modules, dist and .env files. Inspect and preserve any existing local work; do not restart a prototype on a follow-up. Make sensible product and design choices, asking one focused question only if it is needed to proceed. Use sample data and browser storage first, and explain that it is local when relevant. If they are only exploring, asking a question or asking you to wait, respond to that intent without building. If they want to bring an existing app from GitHub, open the app view with open_panel for the import controls instead of scaffolding or cloning. Do not create a GitHub app, connect accounts, add a backend, initialize git, write Clodable setup files or publish. Open the preview in Desktop and try the main interaction before saying the prototype is ready. Keep replies brief, in product terms, without file lists, git vocabulary or local addresses. When they ask to keep/save the prototype, open the saving view with open_panel for account consent; they should not have to find a command or repeat their original request. Files are on this computer; Clodable is not saving to GitHub yet.`;
-const LOCAL_PREPARATION_CONTEXT = `Clodable inspection found an existing app whose architecture is not supported. For a request to prepare it for Clodable or make saving possible, first invoke the Skill tool with skill: "clodable:clodable-prepare". For an ordinary app edit or a question, follow that request without starting preparation. Moving services off Lovable uses "clodable:clodable-move"; an unsupported architecture alone does not authorize a service move.`;
-const PREPARE_APP_DETAILS = `The builder selected preparation for this existing local app. Invoke the Skill tool with skill: "clodable:clodable-prepare" before changing it. Follow that workflow within the builder's requested scope.`;
-const SETUP_HELP_DETAILS = `From Clodable: Set up saving stopped. What it reported is below; how far it got is in .clodable/local/new-app.json (a destination recorded there is a private app that already exists on GitHub). Find the cause in this folder and fix what's safe on this computer. If the app itself needs adaptation to a supported architecture, invoke the Skill tool with skill: "clodable:clodable-prepare". Never create, rename or delete anything on GitHub, and never run setup yourself: once it's fixed, ask the builder to press Create private app again with the same name. If it's something Clodable itself got wrong, say so plainly.`;
 
 async function setUpSaving($: EngineInterface, account: string, approvedHead?: string) {
   if (turnActive || settingUp || checksPending || checksFailed) return;
@@ -7112,7 +7128,7 @@ async function connectGitHub($: EngineInterface, startAgain = false) {
       details: `${problem.details}\nAccount verification: ${verified?.ok ? "no connected account reported" : "check could not finish"}.`,
       ...(needsVerification ? { verifyOnly: true } : {}),
     };
-    note($, `github sign-in: ${gitHubSignIn.details}`);
+    recordDiagnostic($, `github sign-in: ${gitHubSignIn.details}`);
   }
   $.ui.invalidate("ui.render");
   await refreshStatus($);
