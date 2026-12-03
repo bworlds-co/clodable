@@ -18,10 +18,10 @@ This workflow prepares local code. Account consent, creating the private app and
 
 Read the app's own instructions, files, dependencies, scripts, routes and interactions. An `index.html` can belong to a framework or server application. Identify the existing user journeys and any live services they call. For each journey affected by adaptation, keep a compact before/after comparison in your working notes: action, expected result, observed original behavior and result after adaptation. Cover navigation, forms and validation, saved data after reload, direct links and server behavior where present. Distinguish observations from expectations inferred from code. Re-establish missing evidence when resuming; a backup is not a successful check.
 
-Use the installed command named by the app's `AGENTS.md`. Before setup, use the bundled command below from this app's folder. Never fetch another version with `npx clodable`.
+Call `app_context` and use its `cliCommand` verbatim. Append the subcommands below and run from the app's folder. Prefix Node.js and package-manager commands with its `toolCommandPrefix` to use the prepared tools. If these fields are missing, diagnose the reported tool failure. When the plugin is unavailable, use the installed command from `AGENTS.md`. Do not guess a Node path or download another Clodable version. Respect Claude's permission prompts.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/cli/clodable.mjs" doctor --local --json
+doctor --local --json
 ```
 
 - For an already supported app, preserve its architecture. Fix only a missing requirement. When resuming or rechecking an adaptation, continue its journey verification even if Clodable already recognizes the app. Open `saving` immediately only when no adaptation was needed and no journey verification was requested.
@@ -39,7 +39,7 @@ A request to inspect, explain, plan or wait authorizes only that scope. A refusa
 Before installing packages, scaffolding, moving or editing app files, run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/cli/clodable.mjs" prepare backup --json
+prepare backup --json
 ```
 
 Require `ok: true` and `completed: true`. The command creates a verified, ignored snapshot under `.clodable/local/original/<id>/`. It includes hidden and untracked files, environment files and symlinks. It preserves links without copying their external targets. Preserve external files separately before changing them. Establish the original's observable behavior before adaptation, using a safe local preview and disposable local data. Do not modify live data, send real messages or incur charges to test a journey. If an original journey cannot be exercised safely, record the exact limit instead of inventing a pass.

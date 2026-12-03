@@ -109,3 +109,17 @@ export function pathWith(path: string, bin: string, first: boolean): string {
   const rest = path.split(":").filter((p) => p && p !== bin);
   return (first ? [bin, ...rest] : [...rest, bin]).join(":");
 }
+
+/** Shell quoting keeps runtime paths and child environment values literal in Bash. */
+const shellQuote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+
+export function runtimeEnvironment(env: Record<string, string>): string {
+  return [
+    "env",
+    ...Object.entries(env).map(([name, value]) => shellQuote(`${name}=${value}`)),
+  ].join(" ");
+}
+
+export function runtimeCommand(node: string, bundle: string, env: Record<string, string>): string {
+  return `${runtimeEnvironment(env)} ${shellQuote(node)} ${shellQuote(bundle)}`;
+}

@@ -62,7 +62,6 @@ import {
   githubRepo,
   inPrivateFolder,
   LEAVE_DRAFT,
-  moveCommandLine,
   OUR_PUBLISH,
   PRIVATE_FOLDER,
   PRIVATE_FOLDER_DENY,
@@ -92,6 +91,8 @@ import {
   nodeFrom,
   nodeUrl,
   pathWith,
+  runtimeCommand,
+  runtimeEnvironment,
   toolsFolder,
 } from "./tools.ts";
 import {
@@ -499,7 +500,7 @@ function background(work: Promise<unknown>): void {
 
 // ── The tools Clodable needs: the builder's, or its own ─────────────────────
 
-/** Clodable's tools are on the session's PATH, once per session. */
+/** Tool preparation is shared by Clodable's calls in this session. */
 let toolsReady: Promise<void> | null = null;
 let toolsProblem: ClodableError | null = null;
 /** Node.js being fetched: the setup screen says so. */
@@ -512,16 +513,11 @@ let checksRequested = false;
 let checksGeneration = 0;
 /** The Node.js Clodable's CLI runs with, by its full path once found: no PATH lookup can miss it. */
 let nodePath = "node";
+let toolsPath: string | undefined;
 /** Where the tools Clodable fetched live (`toolsFolder`), for the CLI: `CLODABLE_TOOLS_DIR`. */
 let toolsDir = "";
 
-/**
- * Node.js and the GitHub CLI, for Clodable, the preview and Claude's own commands. The builder's
- * own come first; Clodable's bin folder, in the plugin's data folder (where the CLI links the
- * GitHub CLI it fetched), comes after. With no recent enough Node.js on this computer, Clodable
- * fetches one into that folder, and it comes first. `$.env.set` reaches every command started
- * after: Claude's Bash, MCP servers. Clodable runs its own CLI with that Node.js's full path.
- */
+/** Concurrent Clodable calls share preparation and report the same failure. */
 function ensureTools($: EngineInterface): Promise<void> {
   toolsReady ??= prepareTools($).catch((error: unknown) => {
     toolsProblem = {
@@ -569,8 +565,6 @@ async function prepareTools($: EngineInterface) {
     );
   }
   toolsDir = tools;
-  // Claude's own runs of the CLI find the same tools.
-  await $.env.set("CLODABLE_TOOLS_DIR", tools).catch(() => {});
   const bin = `${tools}/bin`;
   const own = await nodeAt($, "node");
   if (own) nodePath = own;
@@ -582,7 +576,7 @@ async function prepareTools($: EngineInterface) {
     return;
   }
   if (own) {
-    await setPath($, path, pathWith(path, bin, false));
+    toolsPath = pathWith(path, bin, false);
     return;
   }
   let ours = await nodeAt($, `${bin}/node`);
@@ -618,15 +612,7 @@ async function prepareTools($: EngineInterface) {
       "The downloaded Node.js could not run. Press Check again to retry preparation.",
     );
   nodePath = ours;
-  await setPath($, path, pathWith(path, bin, true));
-}
-
-/** The session's PATH changed, then checked: if Node.js no longer runs with it, the old one is back. */
-async function setPath($: EngineInterface, before: string, after: string) {
-  await $.env.set("PATH", after);
-  if (await nodeAt($, "node")) return;
-  await $.env.set("PATH", before);
-  recordDiagnostic($, "tools: Node.js didn't run with Clodable's PATH; the session's own is back");
+  toolsPath = pathWith(path, bin, true);
 }
 
 /** The full path of this Node.js, when it runs and is recent enough for Clodable. */
@@ -646,10 +632,15 @@ function argv($: EngineInterface, args: string[]): string[] {
 /** What the CLI needs to know beside its arguments: where the tools Clodable fetched live. */
 function cliEnv($: EngineInterface): Record<string, string> {
   return {
+    ...(toolsPath ? { PATH: toolsPath } : {}),
     ...(toolsDir ? { CLODABLE_TOOLS_DIR: toolsDir } : {}),
     CLODABLE_RUNTIME_SOURCE: `${$.plugin.root}/cli/clodable.mjs`,
     CLODABLE_LANGUAGE: getLocale(),
   };
+}
+
+function cliCommand($: EngineInterface): string {
+  return runtimeCommand(nodePath, `${$.plugin.root}/cli/clodable.mjs`, cliEnv($));
 }
 
 /** The longest the engine lets `$.process.run` take; it refuses to start anything asking for more. */
@@ -1212,7 +1203,7 @@ async function moveStep($: EngineInterface, args: string[], input?: string): Pro
 
 /** How Claude runs a move step: Clodable's own command line, next to this plugin. */
 function moveCommand($: EngineInterface, args: string[]): string {
-  return moveCommandLine($.plugin.root, args);
+  return `${cliCommand($)} move ${args.join(" ")}`;
 }
 
 /**
@@ -1971,7 +1962,6 @@ async function refreshLanguage($: EngineInterface) {
   const changed = languageLoaded;
   setLocale(locale);
   languageLoaded = true;
-  await $.env.set("CLODABLE_LANGUAGE", locale).catch(() => {});
   if (changed) {
     labelled.clear();
     await present($).catch(() => {});
@@ -2072,11 +2062,19 @@ export const register: Register = (on) => {
       return {
         result: JSON.stringify({
           ...current,
+          cliCommand: toolsProblem ? undefined : cliCommand($),
+          toolCommandPrefix: toolsProblem ? undefined : runtimeEnvironment(cliEnv($)),
           rehearsal: record.ok ? record.data : { unavailable: true },
         }),
       };
     }
-    return { result: JSON.stringify(current) };
+    return {
+      result: JSON.stringify({
+        ...current,
+        cliCommand: toolsProblem ? undefined : cliCommand($),
+        toolCommandPrefix: toolsProblem ? undefined : runtimeEnvironment(cliEnv($)),
+      }),
+    };
   });
 
   on("tool.call", { tool: "mcp__clodable__remember_app" }, async ($, e) => {
@@ -6684,8 +6682,17 @@ function settingsFields($: EngineInterface, ui: PaneUi, key: string, fromLovable
 async function loadRepos($: EngineInterface) {
   await toolsFirst($);
   const out = await $.process.run(
-    ["gh", "repo", "list", "--limit", "50", "--json", "nameWithOwner,updatedAt", "--source"],
-    { timeoutMs: 30_000 },
+    [
+      (await read($, checks)).find((c) => c.id === "gh")?.executable ?? "gh",
+      "repo",
+      "list",
+      "--limit",
+      "50",
+      "--json",
+      "nameWithOwner,updatedAt",
+      "--source",
+    ],
+    { timeoutMs: 30_000, env: cliEnv($) },
   );
   try {
     const list = JSON.parse(out.stdout) as Array<{ nameWithOwner: string }>;
@@ -6999,6 +7006,7 @@ async function connectGitHub($: EngineInterface, startAgain = false) {
           "github.com",
         ],
         input: "\n",
+        env: cliEnv($),
       });
       try {
         // Pull explicitly: a for-await loop discards the final process exit result.

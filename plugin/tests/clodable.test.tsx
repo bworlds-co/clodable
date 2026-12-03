@@ -1,5 +1,5 @@
 import type { SessionInfo } from "claude-code";
-import { describe, expect, mock, test } from "claude-code/testing";
+import { describe, type Engine, expect, mock, test } from "claude-code/testing";
 import { eventReader, lastResult } from "../hooks/cli.ts";
 import {
   commandInApp,
@@ -17,7 +17,15 @@ import {
 } from "../hooks/guards.ts";
 import { connectorSetting, sizeOf, stagesOf, typedDomain } from "../hooks/move.ts";
 import { labelScript } from "../hooks/preview.ts";
-import { nodeFrom, nodeOk, pathWith, pluginDataFolder, toolsFolder } from "../hooks/tools.ts";
+import {
+  nodeFrom,
+  nodeOk,
+  pathWith,
+  pluginDataFolder,
+  runtimeCommand,
+  runtimeEnvironment,
+  toolsFolder,
+} from "../hooks/tools.ts";
 import { FIX_TEXT, hostOf, pageName, pointedAt, saveMessage, versionName } from "../hooks/words.ts";
 
 const CWD = "/work/crumb";
@@ -101,6 +109,15 @@ const out = (data: unknown, ok = true) => ({
   isStdoutTruncated: false,
   isStderrTruncated: false,
 });
+
+async function runtimeFromContext($: Engine): Promise<string> {
+  const response = (await $.tool.call({ tool: "mcp__clodable__app_context" } as never)) as {
+    result: string;
+  };
+  const context = JSON.parse(response.result) as { cliCommand: string };
+  expect(typeof context.cliCommand).toBe("string");
+  return context.cliCommand;
+}
 
 const READY_CHECKS = [
   { id: "node", label: "Node.js", status: "ok" },
@@ -516,7 +533,7 @@ describe("what Claude may do on its own", () => {
     expect(isFactsRecord(PLUGIN_ROOT, facts('{"ai": []}\nJSON\nrm -rf ~'))).toBe(false);
   });
 
-  test("database commands: one quoted query reads quietly, anything else asks", () => {
+  test("database parsing distinguishes one quoted query from compound commands", () => {
     expect(dbCommandIn('npx clodable db query "select 1"')).toEqual({
       action: "query",
       arg: "select 1",
@@ -524,6 +541,68 @@ describe("what Claude may do on its own", () => {
     });
     expect(dbCommandIn('npx clodable db query "select 1" && rm -rf ~')?.single).toBe(false);
     expect(dbCommandIn("npx clodable status")).toBeUndefined();
+  });
+
+  test("scoped runtimes and managed launchers keep database, secret and publishing guards", () => {
+    const runtime = runtimeCommand("/Users/ada/My Tools/node", `${PLUGIN_ROOT}/cli/clodable.mjs`, {
+      PATH: "/Users/ada/My Tools:/usr/bin",
+      CLODABLE_LANGUAGE: "en",
+    });
+    for (const prefix of [
+      runtime,
+      "/bin/sh '.clodable/local/clodable'",
+      '/bin/sh ".clodable/local/clodable"',
+    ]) {
+      expect(dbCommandIn(`${prefix} db run "update orders set paid = true"`)).toEqual({
+        action: "run",
+        arg: "update orders set paid = true",
+        single: true,
+      });
+      expect(dbCommandIn(`${prefix} db query "select 1" && echo extra`)?.single).toBe(false);
+      expect(OUR_PUBLISH.test(`${prefix} publish`)).toBe(true);
+      expect(OUR_PUBLISH.test(`${prefix} undo`)).toBe(true);
+      expect(SECRET_STEP.test(`${prefix} move secret SERVICE_KEY`)).toBe(true);
+      expect(SECRET_STEP.test(`${prefix} connect supabase`)).toBe(true);
+    }
+    const command = commandInApp(
+      `cd "${CWD}" && ${runtime} db apply supabase/migrations/notes.sql`,
+      CWD,
+    );
+    expect(dbCommandIn(command)).toEqual({
+      action: "apply",
+      arg: "supabase/migrations/notes.sql",
+      single: true,
+    });
+    expect(dbCommandIn(`${runtime} status`)).toBeUndefined();
+  });
+
+  test("database guards recognize scoped commands with escaped paths and environment values", () => {
+    const prefix = runtimeCommand(
+      "/Users/O'Brien/tools/node",
+      "/Users/O'Brien/plugin/cli/clodable.mjs",
+      {
+        PATH: "/Users/O'Brien/tools:/usr/bin",
+        CLODABLE_LANGUAGE: "fr",
+      },
+    );
+    expect(dbCommandIn(`${prefix} db apply 'supabase/migrations/notes.sql'`)).toEqual({
+      action: "apply",
+      arg: "supabase/migrations/notes.sql",
+      single: true,
+    });
+    expect(OUR_PUBLISH.test(`${prefix} publish`)).toBe(true);
+    expect(SECRET_STEP.test(`${prefix} move secret SERVICE_KEY`)).toBe(true);
+  });
+
+  test("runtime paths and environment values stay literal in a shell command", () => {
+    expect(
+      runtimeCommand("/Users/O'Brien/tools/node", "/work/$(touch unwanted)/clodable.mjs", {
+        PATH: "/safe:`touch unwanted`",
+        CLODABLE_LANGUAGE: "fr",
+      }),
+    ).toBe(
+      "env 'PATH=/safe:`touch unwanted`' 'CLODABLE_LANGUAGE=fr' '/Users/O'\\''Brien/tools/node' '/work/$(touch unwanted)/clodable.mjs'",
+    );
   });
 
   test("edits stay inside the project, out of .git, .env files and packages", () => {
@@ -1131,6 +1210,28 @@ describe("permissions", () => {
         expect(checks - before).toBe(1);
       }
     }
+  });
+
+  test("a command retained after a language change still asks before database writes", async ($, on) => {
+    harness(on);
+    let language = "English";
+    let decision: "allow" | "deny" = "allow";
+    on("settings.read", () => ({ value: { language } }));
+    on("prompt.submit", (_$, e) => ({ text: e.text }));
+    on("tool.check", () => ({ decision, reason: "Session permission rule" }));
+    on("ui.notice", () => ({ value: undefined }));
+    await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
+    const retained = await runtimeFromContext($);
+    language = "French";
+    await $.prompt.submit({ text: "Continue", origin: { kind: "sdk" }, wait: false });
+    expect(await runtimeFromContext($)).not.toBe(retained);
+    const action = { tool: "Bash", input: { command: `${retained} db run 'delete from orders'` } };
+    expect((await $.tool.check(action)).decision).toBe("ask");
+    decision = "deny";
+    expect(await $.tool.check(action)).toMatchObject({
+      decision: "deny",
+      reason: "Session permission rule",
+    });
   });
 
   test("the language listener preserves configuration results and writes each change once", async ($, on) => {
@@ -1840,8 +1941,8 @@ describe("apps still on Lovable", () => {
     expect(calls.some((c) => c[0] === "move" && c[1] === "check")).toBe(true);
     // The command reached Claude beside the builder's words, when that turn started.
     await $.turn.start({ text: prompts[0]!, turnId: "turn-facts" } as never);
-    expect(readBy(session)[0]).toMatch(
-      /Start from `node ".*\/cli\/clodable\.mjs" move facts`, check each thing in the code/,
+    expect(readBy(session)[0]).toContain(
+      `Start from \`${await runtimeFromContext($)} move facts\`, check each thing in the code`,
     );
   });
 
@@ -2182,8 +2283,8 @@ describe("apps still on Lovable", () => {
       "Moving off Lovable: create my new backend in my Supabase organization “Studio”, in East US (North Virginia), then tell me how it went.",
     );
     await $.turn.start({ text: prompts[0]!, turnId: "turn-create" } as never);
-    expect(readBy(session)[0]).toMatch(
-      /Run `node ".*\/cli\/clodable\.mjs" move create --org studio --region us-east-1`\./,
+    expect(readBy(session)[0]).toContain(
+      `Run \`${await runtimeFromContext($)} move create --org studio --region us-east-1\`.`,
     );
     expect(readBy(session).join(" ")).not.toContain(token);
     expect(spawned).toEqual([]);
@@ -2419,8 +2520,8 @@ describe("apps still on Lovable", () => {
       "Moving off Lovable: set up emails for my users from crumb.app, then tell me what to do at my domain's provider.",
     );
     await $.turn.start({ text: prompts[0]!, turnId: "turn-emails" } as never);
-    expect(readBy(session)[0]).toMatch(
-      /Run `node ".*\/cli\/clodable\.mjs" move emails --domain crumb\.app`\./,
+    expect(readBy(session)[0]).toContain(
+      `Run \`${await runtimeFromContext($)} move emails --domain crumb.app\`.`,
     );
     expect(readBy(session).join(" ")).not.toContain(key);
     await pane.unmount();
@@ -5944,11 +6045,23 @@ describe("the tools Clodable needs", () => {
   function computer(
     on: any,
     own: string | undefined,
-    { path = "/opt/homebrew/bin:/usr/bin", fragile = false } = {},
+    {
+      path = "/opt/homebrew/bin:/usr/bin",
+      globals = {},
+    }: {
+      path?: string;
+      globals?: Record<string, string>;
+    } = {},
   ) {
-    const env: Record<string, string> = { HOME: "/Users/ada", ...(path ? { PATH: path } : {}) };
+    const env: Record<string, string> = {
+      HOME: "/Users/ada",
+      ...(path ? { PATH: path } : {}),
+      ...globals,
+    };
+    const globalChanges: string[] = [];
     on("env.get", (_$: unknown, e: { name: string }) => ({ value: env[e.name] }));
     on("env.set", (_$: unknown, e: { name: string; value?: string }) => {
+      globalChanges.push(e.name);
       if (e.value === undefined) delete env[e.name];
       else env[e.name] = e.value;
       return { value: undefined };
@@ -5956,7 +6069,7 @@ describe("the tools Clodable needs", () => {
     const seen = {
       fetched: undefined as Record<string, string> | undefined,
       cliAt: -1,
-      setAt: -1,
+      globalChanges,
       /** The Node.js the CLI ran with, and what it was told beside its arguments. */
       node: "",
       cliEnv: undefined as Record<string, string> | undefined,
@@ -5968,10 +6081,6 @@ describe("the tools Clodable needs", () => {
       if (command === "uname") return ran("Darwin arm64\n");
       if (flag === "-e") {
         if (command === `${BIN}/node`) return seen.fetched ? node("24.21.0", OURS) : ran("", 127);
-        // `node` is whichever comes first on the PATH: Clodable's, once fetched and put first.
-        if (env.PATH?.startsWith(`${BIN}:`) && seen.fetched) return node("24.21.0", OURS);
-        // A fragile Node.js only runs with the PATH the session had.
-        if (fragile && env.PATH !== path) return ran("", 127);
         return own ? node(own, "/opt/homebrew/bin/node") : ran("", 127);
       }
       if (command === "/bin/sh") {
@@ -5982,16 +6091,17 @@ describe("the tools Clodable needs", () => {
         seen.cliAt = step;
         seen.node = command ?? "";
         seen.cliEnv = init?.env;
-        if (env.PATH !== "/opt/homebrew/bin:/usr/bin") seen.setAt = step;
       }
       return undefined;
     };
     return { env, seen, first };
   }
 
-  test("a Mac with no Node.js gets Clodable's own, before anything runs, first on the PATH", async ($, on) => {
+  test("a Mac with no Node.js uses the downloaded runtime only in Clodable's processes", async ($, on) => {
     const { env, seen, first } = computer(on, undefined);
     harness(on, STATUS, true, {}, first);
+    on("tool.check", () => ({ decision: "allow" }));
+    on("ui.notice", () => ({ value: undefined }));
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(seen.fetched).toEqual({
@@ -6001,18 +6111,46 @@ describe("the tools Clodable needs", () => {
       CLODABLE_NODE_DIR: `${TOOLS}/node`,
       CLODABLE_BIN: BIN,
     });
-    // Clodable's own Node.js comes first, for Clodable, the preview and Claude's commands alike,
-    // and only then does Clodable run: with that Node.js by its full path.
-    expect(env.PATH).toBe(`${BIN}:/opt/homebrew/bin:/usr/bin`);
-    expect(seen.setAt).toBe(seen.cliAt);
+    expect(env.PATH).toBe("/opt/homebrew/bin:/usr/bin");
+    expect(seen.globalChanges).toEqual([]);
     expect(seen.node).toBe(OURS);
-    // The CLI, and Claude's own runs of it, find the tools in the same place.
     expect(seen.cliEnv).toEqual({
+      PATH: `${BIN}:/opt/homebrew/bin:/usr/bin`,
       CLODABLE_TOOLS_DIR: TOOLS,
       CLODABLE_RUNTIME_SOURCE: `${PLUGIN_ROOT}/cli/clodable.mjs`,
       CLODABLE_LANGUAGE: "en",
     });
-    expect(env.CLODABLE_TOOLS_DIR).toBe(TOOLS);
+    expect(env.CLODABLE_TOOLS_DIR).toBeUndefined();
+    expect(env.CLODABLE_LANGUAGE).toBeUndefined();
+    const response = (await $.tool.call({ tool: "mcp__clodable__app_context" } as never)) as {
+      result: string;
+    };
+    const context = JSON.parse(response.result) as {
+      cliCommand: string;
+      toolCommandPrefix: string;
+    };
+    expect(context.cliCommand).toBe(
+      runtimeCommand(OURS, `${PLUGIN_ROOT}/cli/clodable.mjs`, seen.cliEnv!),
+    );
+    expect(context.toolCommandPrefix).toBe(runtimeEnvironment(seen.cliEnv!));
+    expect(
+      (
+        await $.tool.check({
+          tool: "Bash",
+          input: { command: `${context.cliCommand} db run 'delete from orders'` },
+        })
+      ).decision,
+    ).toBe("ask");
+    expect(
+      (
+        await $.tool.check({
+          tool: "Bash",
+          input: {
+            command: `cd "${CWD}" && ${context.cliCommand} db apply supabase/migrations/notes.sql`,
+          },
+        })
+      ).decision,
+    ).toBe("ask");
   });
 
   test("a Mac with its own Node.js keeps it first; Clodable's tools come after", async ($, on) => {
@@ -6021,8 +6159,21 @@ describe("the tools Clodable needs", () => {
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(seen.fetched).toBeUndefined();
-    expect(env.PATH).toBe(`/opt/homebrew/bin:/usr/bin:${BIN}`);
+    expect(env.PATH).toBe("/opt/homebrew/bin:/usr/bin");
+    expect(seen.globalChanges).toEqual([]);
+    expect(seen.cliEnv?.PATH).toBe(`/opt/homebrew/bin:/usr/bin:${BIN}`);
     expect(seen.node).toBe("/opt/homebrew/bin/node");
+    const response = (await $.tool.call({ tool: "mcp__clodable__app_context" } as never)) as {
+      result: string;
+    };
+    const context = JSON.parse(response.result) as {
+      cliCommand: string;
+      toolCommandPrefix: string;
+    };
+    expect(context.cliCommand).toBe(
+      runtimeCommand("/opt/homebrew/bin/node", `${PLUGIN_ROOT}/cli/clodable.mjs`, seen.cliEnv!),
+    );
+    expect(context.toolCommandPrefix).toBe(runtimeEnvironment(seen.cliEnv!));
   });
 
   test("a Node.js too old for Clodable is passed over", async ($, on) => {
@@ -6031,7 +6182,8 @@ describe("the tools Clodable needs", () => {
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(seen.fetched?.CLODABLE_NODE_NAME).toBe("node-v24.21.0-darwin-arm64");
-    expect(env.PATH?.startsWith(`${BIN}:`)).toBe(true);
+    expect(env.PATH).toBe("/opt/homebrew/bin:/usr/bin");
+    expect(seen.cliEnv?.PATH).toBe(`${BIN}:/opt/homebrew/bin:/usr/bin`);
     expect(seen.node).toBe(OURS);
   });
 
@@ -6106,14 +6258,23 @@ describe("the tools Clodable needs", () => {
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(env.PATH).toBeUndefined();
+    expect(seen.cliEnv?.PATH).toBeUndefined();
+    expect(seen.node).toBe("/opt/homebrew/bin/node");
+    expect(seen.globalChanges).toEqual([]);
   });
 
-  test("if Node.js stops running with Clodable's PATH, the session's own comes back", async ($, on) => {
-    const { env, seen, first } = computer(on, "22.11.0", { fragile: true });
+  test("tool preparation preserves existing global runtime and language settings", async ($, on) => {
+    const { env, seen, first } = computer(on, "22.11.0", {
+      globals: { CLODABLE_TOOLS_DIR: TOOLS, CLODABLE_LANGUAGE: "fr" },
+    });
     harness(on, STATUS, true, {}, first);
     await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
     for (let i = 0; i < 5000 && seen.cliAt < 0; i++) await Promise.resolve();
     expect(env.PATH).toBe("/opt/homebrew/bin:/usr/bin");
+    expect(env.CLODABLE_TOOLS_DIR).toBe(TOOLS);
+    expect(env.CLODABLE_LANGUAGE).toBe("fr");
+    expect(seen.globalChanges).toEqual([]);
+    expect(seen.cliEnv?.CLODABLE_LANGUAGE).toBe("en");
   });
 
   test("a tool check that fails says why, with Check again, never Checking… for good", async ($, on) => {

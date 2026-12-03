@@ -213,7 +213,9 @@ describe("clodable --json", () => {
     );
     expect(readFileSync(join(sb.work, ".clodable/config.json"), "utf8")).toBe(config);
     expect(readFileSync(join(sb.work, "AGENTS.md"), "utf8")).toContain(
-      'node ".clodable/local/clodable.mjs"',
+      process.platform === "win32"
+        ? 'node ".clodable/local/clodable.mjs"'
+        : '/bin/sh ".clodable/local/clodable"',
     );
     const launch = JSON.parse(readFileSync(join(sb.work, ".claude/launch.json"), "utf8"))
       .configurations[0];

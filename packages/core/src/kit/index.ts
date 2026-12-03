@@ -12,7 +12,13 @@ import { NETLIFY_TOML, WORKFLOW_PATH } from "../move/site.js";
 import type { ProjectInfo } from "../project.js";
 import { agentsMd } from "./agents-md.js";
 import { NPM_CLI } from "./npm-cli.js";
-import { hasLocalRuntime, installRuntime, LOCAL_CLI, LOCAL_PREVIEW } from "./runtime.js";
+import {
+  hasLocalRuntime,
+  installRuntime,
+  LOCAL_CLI,
+  LOCAL_LAUNCHER,
+  LOCAL_PREVIEW,
+} from "./runtime.js";
 
 /**
  * The repo kit: the handful of plain files that make a Lovable project a Clodable project.
@@ -163,7 +169,11 @@ async function agentsPlan(
         supabaseRef: ref,
         backend: config.backend,
         hosting: config.hosting,
-        cliCommand: hasLocalRuntime(root) ? `node "${LOCAL_CLI}"` : undefined,
+        cliCommand: hasLocalRuntime(root)
+          ? process.platform === "win32"
+            ? `node "${LOCAL_CLI}"`
+            : `/bin/sh "${LOCAL_LAUNCHER}"`
+          : undefined,
       }),
     ),
   );

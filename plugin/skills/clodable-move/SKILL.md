@@ -1,14 +1,14 @@
 ---
 name: clodable-move
 user-invocable: false
-description: Runs the steps of a builder's move off Lovable in the conversation, with Clodable's own `move` commands (first look at the app's code and record what it uses, then create their own Supabase backend, read Lovable's export, copy data, people and files, deploy functions, switch the preview to the copy, put the website on Netlify, set up emails, switch off Lovable's AI, email and connectors, Google sign-in, then the switch: pause, final export and copy, go live, the app's domain, finishing in Lovable), and finds and fixes what goes wrong. Use when the builder's message starts with "Moving off Lovable:", or when they ask to continue, check or fix their move off Lovable or Lovable Cloud, their working copy or their new backend.
+description: "Runs the steps of a builder's move off Lovable in the conversation, with Clodable's own `move` commands (first look at the app's code and record what it uses, then create their own Supabase backend, read Lovable's export, copy data, people and files, deploy functions, switch the preview to the copy, put the website on Netlify, set up emails, switch off Lovable's AI, email and connectors, Google sign-in, then the switch: pause, final export and copy, go live, the app's domain, finishing in Lovable), and finds and fixes what goes wrong. Use when the builder's message starts with \"Moving off Lovable:\", or when they ask to continue, check or fix their move off Lovable or Lovable Cloud, their working copy or their new backend."
 ---
 
 # Moving off Lovable, step by step
 
 When reporting progress, preserve the evidence exactly. **No record is not proof that a test never happened.** Say “I don't have a recorded check for … on this copy,” never “it hasn't been tried” from missing records. Use **Still to confirm** for unknowns, not a “Not checked yet” heading. Say which features were previously checked and which still depend on Lovable; do not generalize database checks to the whole app.
 
-The builder may press a step in the Clodable panel or ask naturally in the conversation. A panel request includes its exact command beside their message. A conversational request may not. Use the installed Clodable command from the app's `AGENTS.md`; in a set-up app it is `node ".clodable/local/clodable.mjs"`. Never fetch another version or inspect Clodable's implementation to discover an ordinary command. The panel shows where the move stands; explain choices and investigate problems in the conversation.
+The builder may press a step in the Clodable panel or ask naturally in the conversation. A panel request includes its exact command beside their message. A conversational request may not. Call `app_context` and use its `cliCommand` verbatim for this conversation. Prefix Node.js and package-manager commands with its `toolCommandPrefix` to use the prepared tools. When the plugin is unavailable, use the installed command from the app's `AGENTS.md`. Never fetch another version or inspect Clodable's implementation to discover an ordinary command. The panel shows where the move stands; explain choices and investigate problems in the conversation.
 
 Their live app keeps running on Lovable until the switch: everything before it builds a **working copy** on their own Supabase. The switch (below) moves the live app over.
 
@@ -68,7 +68,7 @@ For a command not listed here or supplied by the panel, consult the installed co
 After an actual feature check, save its safe result for the next conversation. Read `move rehearsal --json` for its exact `copy` first; use the same installed command prefix:
 
 ```
-node "…/cli/clodable.mjs" move rehearsal --set <<'EOF'
+move rehearsal --set <<'EOF'
 {"copy":{"ref":"COPY_REF_FROM_STATUS","dataAt":"COPY_DATE_FROM_STATUS"},"observations":[{"feature":"Open a note attachment","result":"passed","method":"browser","observedAt":"ACTUAL_CHECK_DATE_ISO","evidence":"Uploaded a disposable text file, reloaded and opened it.","limitation":"Does not verify transfer of existing users' files."}]}
 EOF
 ```
@@ -82,10 +82,10 @@ The move starts with you reading the app's code ("Moving off Lovable: look at my
 1. Run `move facts`. Its `hints` are Clodable's own scan: files calling Lovable's AI, sign-in providers named in the code, files sending emails through Lovable, connector services, payment files, scheduled jobs, uploads, backend functions and the settings the server code reads. They're starting points: confirm each in the code, and look for what a scan misses (an address built in pieces, a helper in another folder).
 2. Leave out dead code: a file nothing imports, a page nothing links to.
 3. Name each feature the way the builder sees it in the app, by its button or page: "Summarize, on each note", not `summarizeNote`. Add `where` (the file) for your later turns.
-4. Record it, in one command (use a quoted heredoc to keep the JSON literal; every field is optional, an empty list means "not used"):
+4. Record it, in one command, with the current command prefix (use a quoted heredoc to keep the JSON literal; every field is optional, an empty list means "not used"):
 
    ```
-   node "…/cli/clodable.mjs" move facts --set <<'EOF'
+   move facts --set <<'EOF'
    {"ai":[{"feature":"Summarize, on each note","where":"src/lib/app.functions.ts"}],
     "signIn":{"email":true,"google":false,"apple":false,"other":[]},
     "appEmails":[],"connectors":[],"payments":[],

@@ -24867,6 +24867,7 @@ import { existsSync as existsSync10 } from "node:fs";
 import { mkdir as mkdir6, readFile as readFile8, rename as rename4, rm as rm6, writeFile as writeFile6 } from "node:fs/promises";
 import { dirname as dirname5, join as join15 } from "node:path";
 var LOCAL_CLI = ".clodable/local/clodable.mjs";
+var LOCAL_LAUNCHER = ".clodable/local/clodable";
 var LOCAL_PREVIEW = ".clodable/local/preview.sh";
 function hasLocalRuntime(root) {
   return Boolean(process.env.CLODABLE_RUNTIME_SOURCE) || existsSync10(join15(root, LOCAL_CLI));
@@ -24887,12 +24888,31 @@ async function replaceIfChanged(path2, content) {
 }
 async function installRuntime(root) {
   const source = process.env.CLODABLE_RUNTIME_SOURCE;
-  if (!source) return;
-  await replaceIfChanged(join15(root, LOCAL_CLI), await readFile8(source));
+  if (source) await replaceIfChanged(join15(root, LOCAL_CLI), await readFile8(source));
+  else if (!existsSync10(join15(root, LOCAL_CLI))) return;
+  if (source || !existsSync10(join15(root, LOCAL_LAUNCHER))) {
+    const tools = process.env.CLODABLE_TOOLS_DIR;
+    const prefix2 = [
+      .../* @__PURE__ */ new Set([dirname5(process.execPath), ...tools ? [join15(tools, "bin")] : []])
+    ].join(":");
+    await replaceIfChanged(
+      join15(root, LOCAL_LAUNCHER),
+      `#!/bin/sh
+${tools ? `CLODABLE_TOOLS_DIR=${shellQuote(tools)}
+export CLODABLE_TOOLS_DIR
+` : ""}case "\${PATH-}" in
+  ${shellQuote(prefix2)}|${shellQuote(`${prefix2}:`)}*) ;;
+  *) PATH=${shellQuote(prefix2)}\${PATH:+":$PATH"} ;;
+esac
+export PATH
+exec ${shellQuote(process.execPath)} "\${0%/*}/clodable.mjs" "$@"
+`
+    );
+  }
   await replaceIfChanged(
     join15(root, LOCAL_PREVIEW),
     `#!/bin/sh
-exec ${shellQuote(process.execPath)} "$(dirname "$0")/clodable.mjs" dev "$@"
+exec /bin/sh "\${0%/*}/clodable" dev "$@"
 `
   );
 }
@@ -24991,7 +25011,7 @@ async function agentsPlan(root, project, config2, ref) {
         supabaseRef: ref,
         backend: config2.backend,
         hosting: config2.hosting,
-        cliCommand: hasLocalRuntime(root) ? `node "${LOCAL_CLI}"` : void 0
+        cliCommand: hasLocalRuntime(root) ? process.platform === "win32" ? `node "${LOCAL_CLI}"` : `/bin/sh "${LOCAL_LAUNCHER}"` : void 0
       })
     )
   );
