@@ -1,7 +1,7 @@
 {
   "name": "clodable",
   "owner": {
-    "name": "The Clodable authors",
+    "name": "BWorlds",
     "url": "https://github.com/bworlds-co/clodable"
   },
   "metadata": {
@@ -21,7 +21,7 @@
       "description": "The Publish bar and panel for Claude Desktop: every change saved to your draft on GitHub, one-click publish with checks, undo, and plain-language activity.",
       "version": "0.4.4",
       "author": {
-        "name": "The Clodable authors",
+        "name": "BWorlds",
         "url": "https://github.com/bworlds-co/clodable"
       },
       "homepage": "https://github.com/bworlds-co/clodable",

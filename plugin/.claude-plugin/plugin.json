@@ -1,14 +1,19 @@
 {
   "name": "clodable",
+  "displayName": "Clodable",
   "version": "0.4.4",
   "description": "The AI app builder you own. Saves every change to your draft on GitHub, publishes in one click, keeps your live data safe.",
   "author": {
-    "name": "The Clodable authors",
+    "name": "BWorlds",
     "url": "https://github.com/bworlds-co/clodable"
   },
   "homepage": "https://github.com/bworlds-co/clodable",
   "repository": "https://github.com/bworlds-co/clodable",
   "license": "MIT",
+  "icon": "./assets/icon.svg",
+  "documentationUrl": "https://github.com/bworlds-co/clodable#readme",
+  "supportUrl": "https://github.com/bworlds-co/clodable/issues",
+  "privacyPolicyUrl": "https://github.com/bworlds-co/clodable/blob/main/plugin/PRIVACY.md",
   "keywords": [
     "lovable",
     "publish",
