@@ -20,7 +20,12 @@ function publicUrl(target, source, image = false) {
 
 function readme(source) {
   let fence;
-  return readFileSync(resolve(root, source), "utf8")
+  // The directory treats shell environment references as data reads, even in examples.
+  const content = readFileSync(resolve(root, source), "utf8").replace(
+    '`claude plugin install clodable --marketplace "$PWD"`',
+    '`claude plugin install clodable --marketplace "/absolute/path/to/clodable"`',
+  );
+  return content
     .split("\n")
     .map((line) => {
       const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);

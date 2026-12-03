@@ -353,7 +353,6 @@ export function supabaseTool(name: string): string | undefined {
 export const plural = (n: number, word: string) =>
   t(`{count} ${word}${n === 1 ? "" : "s"}`, { count: n });
 
-/** A site's address as people read it: "https://crumb.example/" → "crumb.example". */
 export const hostOf = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 /** A version in the history, by what it did: a restore says which version it went back to. */
