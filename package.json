@@ -24,7 +24,8 @@
     "guides:sources": "node --import tsx scripts/guides.mts --sources-only",
     "guides:links": "node --import tsx scripts/guides.mts --links",
     "release": "node scripts/release.mjs",
-    "sync:i18n": "node scripts/sync-i18n.mjs"
+    "sync:i18n": "node scripts/sync-i18n.mjs",
+    "sync:readme": "node scripts/sync-plugin-readme.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

@@ -51,6 +51,7 @@ With `CLODABLE_TOOLBAR_DEV=1`, the toolbar is rebuilt on every page load. Check 
 
 ## Working on the Claude plugin
 
+- The root [README](../README.md) is the source for the plugin's README. Edit it and, for the directory's data disclosure, [PLUGIN_DATA_HANDLING.md](../docs/PLUGIN_DATA_HANDLING.md). Run `pnpm sync:readme` to regenerate `plugin/README.md`; `pnpm build` also does this. The generated copy preserves the root README's wording and layout, makes repository links and images absolute, and appends the disclosure. CI checks it with `pnpm sync:readme --check` before building.
 - Load your working copy, not the release. In the terminal, `claude --plugin-dir ./plugin` reloads as you edit, and replaces an installed Clodable for that session. Claude Desktop can't take `--plugin-dir`: set `CLAUDE_CODE_PLUGIN_DIRS` to the absolute path of this folder's `plugin` in the `env` of `~/.claude/settings.json` ([how](../docs/research/mods-api-cheatsheet.md#11-loading-a-local-plugin-into-desktops-code-tab-development)), and remove it when you're done.
 - `claude plugin install clodable --marketplace "$PWD"` installs the release that `.claude-plugin/marketplace.json` names, from GitHub, not your working copy. Use it to see what builders get.
 - `claude plugin validate plugin` and `claude plugin test plugin` must pass.
