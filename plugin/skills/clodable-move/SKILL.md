@@ -20,7 +20,7 @@ When checking the working copy, identify existing journeys from the app's code, 
 
 ## Running a step
 
-- Run the exact command Clodable gives you for the step with Bash. It's Clodable's own command line, `node "…/cli/clodable.mjs" move <step>`. Don't add `cd …&&`, pipes or redirections: the exact command runs without a permission prompt.
+- Run the exact command Clodable gives you for the step with Bash. Preserve its runtime prefix and arguments. Respect Claude's permission prompts; do not change permission settings to avoid them.
 - `copy` and `files` can take minutes: give them a 10-minute timeout. If a very large copy needs longer, run it in the background and follow it with `move status`.
 - Read the output: the steps, the checks (✓ fine, ! needs a look), the counts.
 - Answer in two to four sentences: what happened, what it means for them, and what comes next (the panel shows the next step's button). Use their words: backend, copy, data, people, files, live. Never git words.
@@ -82,7 +82,7 @@ The move starts with you reading the app's code ("Moving off Lovable: look at my
 1. Run `move facts`. Its `hints` are Clodable's own scan: files calling Lovable's AI, sign-in providers named in the code, files sending emails through Lovable, connector services, payment files, scheduled jobs, uploads, backend functions and the settings the server code reads. They're starting points: confirm each in the code, and look for what a scan misses (an address built in pieces, a helper in another folder).
 2. Leave out dead code: a file nothing imports, a page nothing links to.
 3. Name each feature the way the builder sees it in the app, by its button or page: "Summarize, on each note", not `summarizeNote`. Add `where` (the file) for your later turns.
-4. Record it, in one command, exactly like this (a quoted heredoc runs without a permission prompt; every field is optional, an empty list means "not used"):
+4. Record it, in one command (use a quoted heredoc to keep the JSON literal; every field is optional, an empty list means "not used"):
 
    ```
    node "…/cli/clodable.mjs" move facts --set <<'EOF'

@@ -61,11 +61,6 @@ import {
   dbCommandIn,
   githubRepo,
   inPrivateFolder,
-  insideProject,
-  isFactsRecord,
-  isMoveStep,
-  isOnlineStep,
-  isRuntimeRead,
   LEAVE_DRAFT,
   moveCommandLine,
   OUR_PUBLISH,
@@ -73,8 +68,6 @@ import {
   PRIVATE_FOLDER_DENY,
   PUSH_OR_REWRITE,
   SECRET_STEP,
-  SUPABASE_READS,
-  safeCommand,
 } from "./guards.ts";
 import { getLocale, setLocale, t } from "./i18n.ts";
 import {
@@ -91,13 +84,7 @@ import {
   stagesOf,
   typedDomain,
 } from "./move.ts";
-import {
-  LABEL_SCRIPT,
-  labelScript,
-  previewPortIn,
-  previewRequest,
-  previewTabIn,
-} from "./preview.ts";
+import { labelScript, previewPortIn, previewRequest, previewTabIn } from "./preview.ts";
 import {
   FETCH_NODE,
   NODE_BUILDS,
@@ -2224,9 +2211,11 @@ export const register: Register = (on) => {
   });
 
   on("config.set", { key: "language" }, async ($, e, next) => {
-    const result = await next(e);
-    if (result.deny === undefined) await refreshLanguage($);
-    return result;
+    try {
+      return await next(e);
+    } finally {
+      background(refreshLanguage($));
+    }
   });
 
   on("classic.ConfigChange", async ($, e, next) => {
@@ -2418,84 +2407,33 @@ export const register: Register = (on) => {
     },
   ).catch((_$, e, next) => next(e));
 
-  // Permissions: quiet for safe work, always explicit before touching live data.
+  // Database changes need confirmation even when Claude's mode allows routine work.
   on("tool.check", async ($, e, next) => {
-    const verdict = await next(e);
-    if (verdict.decision === "deny") return verdict;
-    if (
-      [
-        "mcp__clodable__open_panel",
-        "mcp__clodable__app_context",
-        "mcp__clodable__remember_app",
-      ].includes(e.tool)
-    )
-      return { ...verdict, decision: "allow" };
-    if (!(await isApp())) return verdict;
-    // Starting the app's own preview (its entry in .claude/launch.json) is always fine. Allowing it
-    // here also means Auto mode's classifier isn't asked about Clodable's own call, which no request
-    // of Claude's explains, and which it would refuse.
+    if (!(await isApp())) return next(e);
     const input = (e.input ?? {}) as Record<string, unknown>;
     if (
       e.tool === "Bash" &&
       /\bclodable(?:\.mjs)?["']?\s+(site|backend)\s+create\b/.test(String(input.command ?? ""))
     )
-      return { ...verdict, decision: "deny" };
-    const local =
-      input.url === undefined ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(String(input.url));
-    if (
-      (e.tool === "mcp__Claude_Browser__preview_start" && local) ||
-      e.tool === "mcp__Claude_Browser__preview_list"
-    )
-      return { ...verdict, decision: "allow" };
-    // Labelling this conversation's preview pane: this exact script and nothing else.
-    if (
-      e.tool === "mcp__Claude_Browser__javascript_tool" &&
-      input.action === "javascript_exec" &&
-      LABEL_SCRIPT.test(String(input.text ?? ""))
-    )
-      return { ...verdict, decision: "allow" };
-    const ownCommand = commandInApp(String(input.command ?? ""), cwd);
-    if (
-      e.tool === "Bash" &&
-      (isMoveStep($.plugin.root, ownCommand) ||
-        isOnlineStep($.plugin.root, ownCommand) ||
-        isRuntimeRead($.plugin.root, ownCommand) ||
-        isFactsRecord($.plugin.root, ownCommand))
-    )
-      return { ...verdict, decision: "allow" };
-    // The app's database through Clodable: reading is quiet, every change is the builder's to allow.
-    const db = e.tool === "Bash" ? dbCommandIn(String(input.command ?? "").trim()) : undefined;
-    if ((db?.action === "query" && db.single) || db?.action === "check")
-      return { ...verdict, decision: "allow" };
-    if (db && db.action !== "query") {
-      const sql = db.action === "apply" ? await $.fs.read(db.arg).catch(() => "") : db.arg;
-      liveDataNotice($, e.tool_use_id, sql);
-      return { ...verdict, decision: "ask" };
-    }
+      return { decision: "deny" };
+    const command = commandInApp(String(input.command ?? ""), cwd);
+    const db = e.tool === "Bash" ? dbCommandIn(command) : undefined;
     const tool = supabaseTool(e.tool);
-    if (tool) {
-      if (
-        tool === "apply_migration" ||
-        (tool === "execute_sql" && sqlWrites(String(input.query ?? input.sql ?? "")))
-      ) {
-        const sql = String(input.query ?? input.sql ?? "");
-        liveDataNotice($, e.tool_use_id, sql);
-        return { ...verdict, decision: "ask" };
-      }
-      if (SUPABASE_READS.has(tool) || tool === "execute_sql")
-        return { ...verdict, decision: "allow" };
-      return verdict;
-    }
-    if (verdict.decision !== "ask") return verdict;
-    if (["Edit", "Write", "MultiEdit"].includes(e.tool) && insideProject(input.file_path, cwd))
-      return { ...verdict, decision: "allow" };
-    if (["Read", "Glob", "Grep", "LS", "TodoWrite"].includes(e.tool))
-      return { ...verdict, decision: "allow" };
-    if (e.tool === "Bash" && safeCommand(String(input.command ?? "").trim()))
-      return { ...verdict, decision: "allow" };
-    return verdict;
-  }).catch(() => ({ decision: "ask" as const }));
+    const changesData =
+      (db && db.action !== "query" && db.action !== "check") ||
+      tool === "apply_migration" ||
+      (tool === "execute_sql" && sqlWrites(String(input.query ?? input.sql ?? "")));
+    if (!changesData) return next(e);
+    const verdict = await next(e);
+    if (verdict.decision === "deny") return { decision: "deny", reason: verdict.reason };
+    const sql = db
+      ? db.action === "apply"
+        ? await $.fs.read(db.arg).catch(() => "")
+        : db.arg
+      : String(input.query ?? input.sql ?? "");
+    liveDataNotice($, e.tool_use_id, sql);
+    return { decision: "ask" };
+  }).catch(() => ({ decision: "deny" }));
 
   // Desktop hides AbovePrompt during its end-of-turn choice card. Keep one entry
   // in the independent composer footer, without duplicating it in the normal bar.
@@ -2942,32 +2880,6 @@ export const register: Register = (on) => {
     if (inApp === true && e.props.word === "Working")
       return next({ ...e, props: { ...e.props, word: t("Shaping") } });
     return next(e);
-  });
-
-  // Questions about the database get a plain warning above them.
-  on("ui.render", { component: "AskUserQuestion" }, async ($, e, next) => {
-    if (!(await isApp())) return next(e);
-    const questions = (e.props.questions ?? []) as Array<{ header?: string; question?: string }>;
-    const engine = await next(e);
-    const text = questions.map((q) => q.question ?? "").join(" ");
-    const aboutData =
-      /\b(database|live data|tables?|columns?|rows?|row-level|supabase|base de donn[ée]es|donn[ée]es en ligne|colonnes?|lignes?)\b/i.test(
-        text,
-      );
-    const changing =
-      /\b(add|change|delete|drop|remove|update|insert|rename|alter|create|wipe|reset|ajout\w*|modifi\w*|supprim\w*|effac\w*|ins[ée]r\w*|renomm\w*|cr[ée]\w*|r[ée]initialis\w*|mettre à jour|mise à jour)\b/i.test(
-        text,
-      );
-    if (!aboutData || !changing) return engine;
-    const { Box, Text } = $.ui.resolve(e);
-    return (
-      <Box flexDirection="column">
-        <Text color="warning">
-          {t("◆ This is about your live data. Visitors see the change right away.")}
-        </Text>
-        {engine}
-      </Box>
-    );
   });
 };
 

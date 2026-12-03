@@ -18,7 +18,7 @@ export const PRIVATE_FOLDER_DENY =
  * in the chat.
  */
 export const SECRET_STEP =
-  /clodable(?:\.mjs"?|@[\w.+-]+)?\s+move\s+(connect|secret|vault-secret|disconnect|forget|netlify|setting|resend|ai|google)\b|clodable(?:\.mjs"?|@[\w.+-]+)?\s+move\s+files\b.*--private|clodable(?:\.mjs"?|@[\w.+-]+)?\s+connect\b/;
+  /clodable(?:\.mjs|@[\w.+-]+)?["']?\s+move\s+(connect|secret|vault-secret|disconnect|forget|netlify|setting|resend|ai|google)\b|clodable(?:\.mjs|@[\w.+-]+)?["']?\s+move\s+files\b.*--private|clodable(?:\.mjs|@[\w.+-]+)?["']?\s+connect\b/;
 
 /** A copied GitHub address or owner/name, normalized for setup's --repo argument. */
 export function githubRepo(input: string): string | undefined {
@@ -54,6 +54,11 @@ export function inPrivateFolder(input: unknown): boolean {
   );
 }
 
+const shellLiteral = "(?:[^']|'\\\\'')*";
+const scopedCli = new RegExp(
+  `^env\\s+(?:'[A-Za-z_][A-Za-z0-9_]*=${shellLiteral}'\\s+)*'${shellLiteral}'\\s+'${shellLiteral}clodable\\.mjs'(?=\\s+db\\s)`,
+);
+
 /**
  * Clodable's database commands (`npx clodable db query|run|apply …`, or the plugin's own CLI), with
  * what they act on. `single`: one command and one quoted argument, nothing else for the shell.
@@ -61,8 +66,11 @@ export function inPrivateFolder(input: unknown): boolean {
 export function dbCommandIn(
   command: string,
 ): { action: "query" | "run" | "apply" | "check"; arg: string; single: boolean } | undefined {
+  // Commands retained in the conversation need confirmation after language or tool paths change.
+  const scoped = command.match(scopedCli);
+  if (scoped) command = `node "clodable.mjs"${command.slice(scoped[0].length)}`;
   const m = command.match(
-    /^(?:npx\s+clodable(?:@[\w.+-]+)?|node\s+"[^"]*clodable\.mjs")\s+db\s+(query|run|apply|check)(?:\s+([\s\S]*))?$/,
+    /^(?:npx\s+clodable(?:@[\w.+-]+)?|node\s+"[^"]*clodable\.mjs"|\/bin\/sh\s+["']\.clodable\/local\/clodable["'])\s+db\s+(query|run|apply|check)(?:\s+([\s\S]*))?$/,
   );
   if (!m) return undefined;
   const rest = (m[2] ?? "").trim();
