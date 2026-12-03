@@ -1,3 +1,5 @@
+import { NPM_CLI } from "./npm-cli.js";
+
 /**
  * AGENTS.md: the working agreement for any coding agent in a Clodable project.
  * It's the most important file in the kit. It turns a general coding agent into a calm,
@@ -54,7 +56,7 @@ ${
 }
 
 export function agentsMd(input: AgentsMdInput): string {
-  const cli = input.cliCommand ?? "npx clodable";
+  const cli = input.cliCommand ?? `npx ${NPM_CLI}`;
   const stack =
     input.appType === "tanstack-start"
       ? "TanStack Start (React 19, server-side rendering) with Tailwind CSS and shadcn/ui"

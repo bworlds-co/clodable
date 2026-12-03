@@ -24735,6 +24735,46 @@ async function siteSettings(ws) {
   return siteSettingsOf(await NetlifyApi.required(), state.site.account, state.site.id, ws.root);
 }
 
+// ../core/package.json
+var package_default = {
+  name: "@clodable/core",
+  version: "0.4.4",
+  description: "Clodable's vendor-neutral engine: drafts, publish, undo, checks and the repo kit. Plain git and GitHub underneath.",
+  license: "MIT",
+  type: "module",
+  sideEffects: false,
+  exports: {
+    ".": "./src/index.ts"
+  },
+  publishConfig: {
+    exports: {
+      ".": {
+        types: "./dist/index.d.ts",
+        default: "./dist/index.js"
+      }
+    }
+  },
+  files: [
+    "dist"
+  ],
+  engines: {
+    node: ">=20.19"
+  },
+  scripts: {
+    build: "tsc -p tsconfig.build.json",
+    typecheck: "tsc -p tsconfig.json",
+    test: "vitest run"
+  },
+  dependencies: {
+    tinyexec: "^1.3.1",
+    zod: "^4.6.6",
+    "@clodable/i18n": "workspace:*"
+  }
+};
+
+// ../core/src/kit/npm-cli.ts
+var NPM_CLI = `clodable@${package_default.version}`;
+
 // ../core/src/kit/agents-md.ts
 var LOVABLE_CLOUD = `## Database and backend: on Lovable Cloud
 - This app's database, users, files and backend functions run on **Lovable Cloud**, which Lovable owns. You can't change them from here: no schema changes, no migrations, no data changes, no function deploys.
@@ -24766,7 +24806,7 @@ ${ref ? `- The app uses Supabase project \`${ref}\`. The preview uses **live dat
 - **Edge functions** (\`supabase/functions/\`) go live only when the builder publishes. Edit them freely, but never deploy them yourself.`;
 }
 function agentsMd(input2) {
-  const cli3 = input2.cliCommand ?? "npx clodable";
+  const cli3 = input2.cliCommand ?? `npx ${NPM_CLI}`;
   const stack = input2.appType === "tanstack-start" ? "TanStack Start (React 19, server-side rendering) with Tailwind CSS and shadcn/ui" : input2.appType === "vite-spa" ? "Vite + React + TypeScript, with Tailwind CSS and shadcn/ui" : "a web app";
   return `# Working on ${input2.appName}
 
@@ -25004,10 +25044,10 @@ function installedPreviewCommand() {
   return process.platform === "win32" ? { executable: "node", args: [LOCAL_CLI, "dev"] } : { executable: "/bin/sh", args: [LOCAL_PREVIEW] };
 }
 function previewCommand(platform = process.platform) {
-  if (platform === "win32") return { executable: "npx", args: ["clodable", "dev"] };
+  if (platform === "win32") return { executable: "npx", args: [NPM_CLI, "dev"] };
   return {
     executable: "/bin/sh",
-    args: ["-c", `PATH="$PATH:${TOOLS_PATH}" exec npx clodable dev`]
+    args: ["-c", `PATH="$PATH:${TOOLS_PATH}" exec npx ${NPM_CLI} dev`]
   };
 }
 function clodableDev(configurations) {
@@ -25018,8 +25058,9 @@ function clodableDev(configurations) {
   const words = [executable3, ...args].map(String);
   const command = words.join(" ");
   if (args.includes(LOCAL_PREVIEW) || args.includes(LOCAL_CLI)) return void 0;
-  if (command === "npx clodable dev") return void 0;
-  if (/^\/bin\/sh -c PATH="\$PATH:[^"]*" exec npx clodable dev$/.test(command)) return void 0;
+  if (/^npx clodable(?:@[\w.+-]+)? dev$/.test(command)) return void 0;
+  if (/^\/bin\/sh -c PATH="\$PATH:[^"]*" exec npx clodable(?:@[\w.+-]+)? dev$/.test(command))
+    return void 0;
   return words.some((w) => w.includes("clodable")) && words.includes("dev") ? { executable: executable3, args: args.map(String) } : void 0;
 }
 async function settingsPlan(root, options) {
@@ -25042,9 +25083,9 @@ async function settingsPlan(root, options) {
       permissions: {
         ...permissions,
         allow: union2(permissions.allow, [
-          "Bash(npx clodable status:*)",
-          "Bash(npx clodable check:*)",
-          "Bash(npx clodable history:*)",
+          `Bash(npx ${NPM_CLI} status:*)`,
+          `Bash(npx ${NPM_CLI} check:*)`,
+          `Bash(npx ${NPM_CLI} history:*)`,
           "Bash(npm run build)",
           "Bash(npm run lint)",
           "Bash(npm install)",
@@ -25060,6 +25101,8 @@ async function settingsPlan(root, options) {
           "Bash(gh pr merge:*)",
           "Bash(npx clodable publish:*)",
           "Bash(npx clodable undo:*)",
+          `Bash(npx ${NPM_CLI} publish:*)`,
+          `Bash(npx ${NPM_CLI} undo:*)`,
           "mcp__supabase__deploy_edge_function"
         ])
       }

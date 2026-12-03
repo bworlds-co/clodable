@@ -11,6 +11,7 @@ import {
 import { NETLIFY_TOML, WORKFLOW_PATH } from "../move/site.js";
 import type { ProjectInfo } from "../project.js";
 import { agentsMd } from "./agents-md.js";
+import { NPM_CLI } from "./npm-cli.js";
 import { hasLocalRuntime, installRuntime, LOCAL_CLI, LOCAL_PREVIEW } from "./runtime.js";
 
 /**
@@ -238,7 +239,7 @@ function installedPreviewCommand(): { executable: string; args: string[] } {
 }
 
 /**
- * How Desktop starts the preview: `npx clodable dev`. Desktop starts it with its own PATH, where
+ * The npm fallback pins the preview to this release. Desktop starts it with its own PATH, where
  * the Node.js Clodable fetched isn't, so on macOS and Linux it goes through `sh`, with Clodable's
  * tools after the builder's own.
  */
@@ -246,10 +247,10 @@ export function previewCommand(platform: NodeJS.Platform = process.platform): {
   executable: string;
   args: string[];
 } {
-  if (platform === "win32") return { executable: "npx", args: ["clodable", "dev"] };
+  if (platform === "win32") return { executable: "npx", args: [NPM_CLI, "dev"] };
   return {
     executable: "/bin/sh",
-    args: ["-c", `PATH="$PATH:${TOOLS_PATH}" exec npx clodable dev`],
+    args: ["-c", `PATH="$PATH:${TOOLS_PATH}" exec npx ${NPM_CLI} dev`],
   };
 }
 
@@ -269,8 +270,9 @@ function clodableDev(
   const words = [executable, ...args].map(String);
   const command = words.join(" ");
   if (args.includes(LOCAL_PREVIEW) || args.includes(LOCAL_CLI)) return undefined;
-  if (command === "npx clodable dev") return undefined;
-  if (/^\/bin\/sh -c PATH="\$PATH:[^"]*" exec npx clodable dev$/.test(command)) return undefined;
+  if (/^npx clodable(?:@[\w.+-]+)? dev$/.test(command)) return undefined;
+  if (/^\/bin\/sh -c PATH="\$PATH:[^"]*" exec npx clodable(?:@[\w.+-]+)? dev$/.test(command))
+    return undefined;
   return words.some((w) => w.includes("clodable")) && words.includes("dev")
     ? { executable, args: args.map(String) }
     : undefined;
@@ -298,9 +300,9 @@ async function settingsPlan(root: string, options: KitOptions): Promise<KitChang
       permissions: {
         ...permissions,
         allow: union(permissions.allow, [
-          "Bash(npx clodable status:*)",
-          "Bash(npx clodable check:*)",
-          "Bash(npx clodable history:*)",
+          `Bash(npx ${NPM_CLI} status:*)`,
+          `Bash(npx ${NPM_CLI} check:*)`,
+          `Bash(npx ${NPM_CLI} history:*)`,
           "Bash(npm run build)",
           "Bash(npm run lint)",
           "Bash(npm install)",
@@ -316,6 +318,8 @@ async function settingsPlan(root: string, options: KitOptions): Promise<KitChang
           "Bash(gh pr merge:*)",
           "Bash(npx clodable publish:*)",
           "Bash(npx clodable undo:*)",
+          `Bash(npx ${NPM_CLI} publish:*)`,
+          `Bash(npx ${NPM_CLI} undo:*)`,
           "mcp__supabase__deploy_edge_function",
         ]),
       },

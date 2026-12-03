@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import packageInfo from "../package.json" with { type: "json" };
 import { exec } from "../src/exec.js";
 import type { Commit } from "../src/index.js";
 import {
@@ -41,6 +42,8 @@ import {
   writeInbox,
 } from "../src/index.js";
 import { buildLine } from "../src/waits.js";
+
+const pinnedCli = `clodable@${packageInfo.version}`;
 
 const commit = (subject: string, kind: Commit["kind"] = "save"): Commit => ({
   sha: subject,
@@ -630,6 +633,8 @@ describe("repo kit", () => {
       expect(settings.model).toBe("opus");
       expect(settings.permissions.allow).toContain("Bash(ls)");
       expect(settings.permissions.deny).toContain("Bash(git push:*)");
+      expect(settings.permissions.allow).toContain(`Bash(npx ${pinnedCli} status:*)`);
+      expect(settings.permissions.deny).toContain(`Bash(npx ${pinnedCli} publish:*)`);
       expect(settings.enabledPlugins["clodable@clodable"]).toBe(true);
       // From the public marketplace, kept up to date on its own.
       expect(settings.extraKnownMarketplaces.clodable).toEqual({
@@ -650,6 +655,9 @@ describe("repo kit", () => {
 
       expect(await readFile(join(root, "CLAUDE.md"), "utf8")).toBe("@AGENTS.md\n");
       expect(await readFile(join(root, "AGENTS.md"), "utf8")).toContain("live data");
+      expect(await readFile(join(root, "AGENTS.md"), "utf8")).toContain(
+        `npx ${pinnedCli} <command>`,
+      );
 
       // Running it again changes nothing.
       const again = await planKit(
@@ -686,7 +694,14 @@ describe("repo kit", () => {
       // Earlier versions' own command becomes today's, which finds Clodable's own Node.js.
       expect(await keep("npx", ["clodable", "dev"])).toMatchObject({
         runtimeExecutable: previewCommand().executable,
+        runtimeArgs: previewCommand().args,
       });
+      expect(await keep("npx", ["clodable@0.1.0", "dev"])).toMatchObject({
+        runtimeArgs: previewCommand().args,
+      });
+      expect(
+        await keep("/bin/sh", ["-c", 'PATH="$PATH:/old/tools" exec npx clodable@0.1.0 dev']),
+      ).toMatchObject({ runtimeArgs: previewCommand().args });
       expect(
         await keep("/bin/sh", [
           "-c",
@@ -700,7 +715,7 @@ describe("repo kit", () => {
   });
 
   it("starts the preview through sh on macOS and Linux, with Clodable's tools after the builder's", async () => {
-    expect(previewCommand("win32")).toEqual({ executable: "npx", args: ["clodable", "dev"] });
+    expect(previewCommand("win32")).toEqual({ executable: "npx", args: [pinnedCli, "dev"] });
     const mac = previewCommand("darwin");
     expect(mac.executable).toBe("/bin/sh");
     const dir = await mkdtemp(join(tmpdir(), "clodable-path-"));
@@ -713,7 +728,7 @@ describe("repo kit", () => {
         env: { HOME: dir, PATH: "/usr/bin:/bin" },
         encoding: "utf8",
       });
-      expect(run.stdout.trim()).toBe("npx clodable dev");
+      expect(run.stdout.trim()).toBe(`npx ${pinnedCli} dev`);
       // The builder's own tools come first.
       const own = join(dir, "own");
       await mkdir(own, { recursive: true });

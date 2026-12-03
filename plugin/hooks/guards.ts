@@ -3,7 +3,7 @@
 
 export const PUSH_OR_REWRITE =
   /\bgit\s+(push|reset\s+--hard|rebase|filter-branch|filter-repo|update-ref)\b|\bgh\s+pr\s+merge\b/;
-export const OUR_PUBLISH = /\bclodable(?:\.mjs)?["']?\s+(publish|undo)\b/;
+export const OUR_PUBLISH = /\bclodable(?:\.mjs|@[\w.+-]+)?["']?\s+(publish|undo)\b/;
 export const LEAVE_DRAFT = /\bgit\s+(checkout|switch)\s+(-[-\w]+\s+)*(main|master)\b/;
 /**
  * Clodable's private folder on this computer: the Supabase token, database passwords, and the
@@ -18,7 +18,7 @@ export const PRIVATE_FOLDER_DENY =
  * in the chat.
  */
 export const SECRET_STEP =
-  /clodable(?:\.mjs"?)?\s+move\s+(connect|secret|vault-secret|disconnect|forget|netlify|setting|resend|ai|google)\b|clodable(?:\.mjs"?)?\s+move\s+files\b.*--private|clodable(?:\.mjs"?)?\s+connect\b/;
+  /clodable(?:\.mjs"?|@[\w.+-]+)?\s+move\s+(connect|secret|vault-secret|disconnect|forget|netlify|setting|resend|ai|google)\b|clodable(?:\.mjs"?|@[\w.+-]+)?\s+move\s+files\b.*--private|clodable(?:\.mjs"?|@[\w.+-]+)?\s+connect\b/;
 
 /** A copied GitHub address or owner/name, normalized for setup's --repo argument. */
 export function githubRepo(input: string): string | undefined {
@@ -62,7 +62,7 @@ export function dbCommandIn(
   command: string,
 ): { action: "query" | "run" | "apply" | "check"; arg: string; single: boolean } | undefined {
   const m = command.match(
-    /^(?:npx\s+clodable|node\s+"[^"]*clodable\.mjs")\s+db\s+(query|run|apply|check)(?:\s+([\s\S]*))?$/,
+    /^(?:npx\s+clodable(?:@[\w.+-]+)?|node\s+"[^"]*clodable\.mjs")\s+db\s+(query|run|apply|check)(?:\s+([\s\S]*))?$/,
   );
   if (!m) return undefined;
   const rest = (m[2] ?? "").trim();
@@ -146,7 +146,7 @@ export const SAFE_BASH = [
   /^(npm|pnpm|yarn|bun)\s+(install|i|ci|add)\b/,
   /^(npm|pnpm|yarn|bun)\s+run\s+(build|lint|test|typecheck|check)\b/,
   /^(npm|pnpm|yarn|bun)\s+(test|lint)\b/,
-  /^npx\s+(tsc|eslint|prettier|vitest|clodable\s+(status|check|history|doctor))\b/,
+  /^npx\s+(tsc|eslint|prettier|vitest|clodable(?:@\d+\.\d+\.\d+)?\s+(status|check|history|doctor))\b/,
   /^git\s+(status|diff|log|show|blame)\b/,
   /^(ls|pwd|cat|head|tail|wc|grep|rg)\b/,
 ];

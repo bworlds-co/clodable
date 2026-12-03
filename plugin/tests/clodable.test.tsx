@@ -11,6 +11,7 @@ import {
   isOnlineStep,
   isRuntimeRead,
   moveCommandLine,
+  OUR_PUBLISH,
   SECRET_STEP,
   safeCommand,
 } from "../hooks/guards.ts";
@@ -447,6 +448,25 @@ describe("the move's plain facts", () => {
 });
 
 describe("what Claude may do on its own", () => {
+  test("pinned npm commands keep publication, secrets and database changes guarded", () => {
+    const cli = "npx clodable@0.4.4";
+    expect(OUR_PUBLISH.test(`${cli} publish`)).toBe(true);
+    expect(OUR_PUBLISH.test(`${cli} undo`)).toBe(true);
+    expect(SECRET_STEP.test(`${cli} connect`)).toBe(true);
+    expect(SECRET_STEP.test(`${cli} move secret`)).toBe(true);
+    expect(SECRET_STEP.test(`${cli} move files --private`)).toBe(true);
+    expect(dbCommandIn(`${cli} db run "update orders set paid = true"`)).toEqual({
+      action: "run",
+      arg: "update orders set paid = true",
+      single: true,
+    });
+    expect(dbCommandIn(`${cli} db query "select 1" && echo extra`)?.single).toBe(false);
+    expect(safeCommand(`${cli} status`)).toBe(true);
+    expect(safeCommand(`${cli} publish`)).toBe(false);
+    expect(safeCommand(`${cli} db run "delete from orders"`)).toBe(false);
+    expect(safeCommand("npx clodable@latest status")).toBe(false);
+  });
+
   test("Claude's runs of the move are its own steps exactly, never a step that takes a secret", () => {
     const step = (args: string[]) => moveCommandLine(PLUGIN_ROOT, args);
     expect(isMoveStep(PLUGIN_ROOT, step(["copy"]))).toBe(true);
