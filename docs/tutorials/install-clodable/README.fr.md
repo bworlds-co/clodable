@@ -52,11 +52,11 @@ Claude crée une première version. Essayez-la dans l’aperçu, à côté de la
 
 **L’aperçu ne s’ouvre pas ?** Écrivez à Claude : « Montre-moi l’aperçu de mon application. »
 
-**La barre Clodable n’apparaît pas ?** Dans la conversation de l’onglet Code, envoyez `/clodable` pour afficher le panneau.
+La barre Clodable apparaît une fois l’application configurée avec Clodable. Elle reste masquée dans les autres dossiers, y compris pour ce prototype local.
 
 ## 4. Enregistrer votre travail sur GitHub
 
-Cliquez sur **Configurer l’enregistrement**, connectez votre compte GitHub si nécessaire, puis cliquez sur **Créer l’application privée**.
+Dans la conversation de l’onglet Code, envoyez `/clodable` pour afficher le panneau. Cliquez sur **Configurer l’enregistrement**, connectez votre compte GitHub si nécessaire, puis cliquez sur **Créer l’application privée**.
 
 Votre code est enregistré sur GitHub, en privé. Vous décidez ensuite quand mettre l’application en ligne.
 

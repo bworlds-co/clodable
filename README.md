@@ -56,19 +56,21 @@ Then **Sync**, and click **Add** next to Clodable under **Discover**.
 
 <img src="docs/assets/install-open.png" alt="Claude Desktop's sidebar with the Code tab and New, then the Clodable bar's Bring an app from GitHub button." width="640">
 
-**3. Get started with your app.** Describe a new app in your own words, or press **Bring an app from GitHub** to import one. For an existing local app, send `/clodable` to open the panel, then follow the existing-app guide above.
+**3. Get started with your app.** Describe a new app in your own words. To import an app, send `/clodable` to open the panel, then choose **Bring an app from GitHub**. For an existing local app, send `/clodable`, then follow the existing-app guide above.
+
+Clodable's bar and **Open Clodable** button appear automatically only in apps already configured with Clodable. In any other folder, including an empty one, `/clodable` opens setup when you want it.
 
 <img src="docs/assets/install-describe.png" alt="The message box with a request to build a book-sharing app, in a folder called my-first-app." width="640">
 
 > **On first launch:** Clodable checks the tools it needs and may download some to your computer. This can take a few minutes. If **Install Git** appears, click it and follow Apple's window. Once installation is complete, return to Clodable and click **Check again**.
 
-**Saving and publishing are separate.** **Set up saving** connects your app to GitHub; new apps are saved privately. When you're ready to put it online, **Set up hosting** guides you through connecting Netlify, and **Publish** makes it live. If your app is already hosted, tell Claude where before changing its setup.
+**Saving and publishing are separate.** Open `/clodable` and choose **Set up saving** to connect your app to GitHub; new apps are saved privately. When you're ready to put it online, **Set up hosting** guides you through connecting Netlify, and **Publish** makes it live. If your app is already hosted, tell Claude where before changing its setup.
 
 <details>
 <summary>Something didn't show up?</summary>
 
 - **Clodable isn't in Discover:** set its **Source** filter to **clodable**.
-- **No bar:** type `/clodable` and the panel opens beside the chat. If the chat says “/clodable isn't a command here.” while the panel opens, carry on: Clodable is running.
+- **No bar:** this is expected until Clodable is set up in the folder. Type `/clodable` to open the panel beside the chat. If the chat says “/clodable isn't a command here.” while the panel opens, carry on: Clodable is running.
 - **Still nothing:** type `/status` in the **Code** tab. The **Claude Code** row needs 2.1.286 or later.
 - Already use Claude Code in Terminal? `claude plugin install clodable --marketplace bworlds-co/clodable` does step 1.
 
@@ -185,7 +187,7 @@ The tools start folded as **Tools** at the bottom of the preview: press it to op
 
 ## In Claude Desktop
 
-Clodable adds a **Publish bar** above the message box. It tells you where you stand:
+In apps configured with Clodable, a **Publish bar** above the message box tells you where you stand:
 
 | You see | It means |
 |---|---|

@@ -312,7 +312,6 @@ let inApp: boolean | null = null;
 /** The session's first status check, for hooks that run before it's back. */
 let firstStatus: Promise<void> = Promise.resolve();
 let firstChecks: Promise<unknown> = Promise.resolve();
-/** An empty folder is where an app gets brought in, so the bar invites setup there. */
 let emptyFolder = false;
 let hasLocalApp = false;
 type LocalApp = NonNullable<ClodableCheck["localApp"]>;
@@ -2437,10 +2436,8 @@ export const register: Register = (on) => {
   // in the independent composer footer, without duplicating it in the normal bar.
   on("ui.render", { component: "SessionMode" }, async ($, e, next) => {
     const engine = await next(e);
-    if (e.surface !== "desktop") return engine;
+    if (e.surface !== "desktop" || inApp !== true) return engine;
     const s = await read($, status);
-    const invite = isLocalFolder(s);
-    if (inApp !== true && !invite) return engine;
     const { Box, Button: drawButton } = $.ui.resolve(e);
     const Button = heldButton(drawButton);
     return (
@@ -2463,11 +2460,10 @@ export const register: Register = (on) => {
 
   // ── The bar above the prompt ─────────────────────────────────────────────
   on("ui.render", { component: "AbovePrompt" }, async ($, e, next) => {
+    if (inApp !== true) return next(e);
     const s = await read($, status);
-    const invite = isLocalFolder(s);
-    if (inApp !== true && !invite) return next(e);
     const desktop = e.surface === "desktop";
-    if (desktop && inApp === true && !previewAsked) background(startPreview($));
+    if (desktop && !previewAsked) background(startPreview($));
     const { Box, Text, Button, Link } = $.ui.resolve(e);
     const ui: BarUi = { Box, Text, Button: heldButton(Button), Link };
     const a = await read($, activity);
@@ -3049,28 +3045,6 @@ function barSides(
     return { left: [<Text dimColor>{t("Saving…")}</Text>], right: [history, preview] };
   if (!s) return { left: [<Text dimColor>{t("Clodable is getting ready…")}</Text>] };
   if (!s.ready) {
-    if (isLocalFolder(s)) {
-      const empty = localFolder ? localFolder.contents === "empty" : emptyFolder;
-      return {
-        left: [
-          <Text>{empty ? t("Describe your idea to Claude") : t("Only on this computer")}</Text>,
-        ],
-        right: [
-          <Button
-            key={empty ? "bring-app" : "save-local-app"}
-            variant="secondary"
-            dimColor={turnActive}
-            onPress={() => {
-              if (turnActive) return;
-              if (empty) setupChoice = "import";
-              background(openPane($, empty ? "app" : "saving"));
-            }}
-          >
-            {empty ? t("Bring an app from GitHub") : t("Set up saving")}
-          </Button>,
-        ],
-      };
-    }
     return {
       left: [<Text>{t(s.message)}</Text>],
       right: [

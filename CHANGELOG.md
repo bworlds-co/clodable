@@ -8,9 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Security
+## [0.4.5] - 2026-12-04
 
-- The CLI uses zod 4.6.7, which fixes a memory exhaustion on oversized input. ([#134](https://github.com/bworlds-co/clodable/pull/134))
+Show Clodable controls only in configured apps, keep setup available through `/clodable`, and update the English and French guides. Includes native permission preservation, scoped runtime tools, pinned launchers, plugin data-handling documentation and dependency security updates. [Release notes](docs/releases/0.4.5.md).
 
 ## [0.4.4] - 2026-11-22
 
@@ -60,7 +60,8 @@ One way to move off Lovable for everyone, and the clod logo. [Release notes](doc
 
 The first tagged release. [Release notes](docs/releases/0.1.1.md).
 
-[Unreleased]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.4...HEAD
+[Unreleased]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.5...HEAD
+[0.4.5]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.4...clodable--v0.4.5
 [0.4.4]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.3...clodable--v0.4.4
 [0.4.3]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.2...clodable--v0.4.3
 [0.4.2]: https://github.com/bworlds-co/clodable/compare/clodable--v0.4.1...clodable--v0.4.2
