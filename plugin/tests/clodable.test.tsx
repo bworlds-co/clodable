@@ -341,6 +341,24 @@ async function bandText($: any, surface: "desktop" | "terminal", pattern: RegExp
   throw new Error(`band never showed ${pattern}: ${drawn}`);
 }
 
+async function expectQuietComposer($: Engine) {
+  for (const surface of ["desktop", "terminal"] as const) {
+    const band = await $.ui.mount({ ...BAND, surface });
+    for (let i = 0; i < 30; i++) await band.redraw();
+    expect(await band.findAll({ type: "Text" })).toEqual([]);
+    expect(await band.findAll({ type: "Button" })).toEqual([]);
+    await band.unmount();
+  }
+  const footer = await $.ui.mount({
+    plugin: "clodable",
+    component: "SessionMode",
+    surface: "desktop",
+    props: { modes: ["Chat mode"] },
+  });
+  expect(await footer.find({ key: "open-clodable" })).toBeUndefined();
+  await footer.unmount();
+}
+
 describe("save names", () => {
   test("a step of the move is named for what it did, not its command", () => {
     expect(
@@ -1062,18 +1080,40 @@ describe("the Publish bar", () => {
     expect(await bandText($, "desktop", /Everything is live/)).toBe("Everything is live");
   });
 
-  test("invites a normal message in an empty folder", async ($, on) => {
-    harness(
-      on,
-      { code: "not-a-repo", message: "This folder isn't connected to GitHub yet." },
-      false,
-    );
-    on("fs.list", () => ({
-      value: [{ name: ".DS_Store", kind: "file", size: 1, mtimeMs: 0, isLink: false }],
-    }));
-    await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
-    expect(await bandText($, "desktop", /Describe your idea/)).toBe("Describe your idea to Claude");
-  });
+  for (const local of [
+    { contents: "empty", repository: "none" },
+    { contents: "supported", repository: "none", appType: "vite-spa" },
+    { contents: "unsupported", repository: "unborn" },
+    { contents: "supported", repository: "history", appType: "vite-spa" },
+    { contents: "supported", repository: "remote", appType: "vite-spa" },
+  ] as const) {
+    test(`${local.contents}/${local.repository}: stays quiet until setup and keeps /clodable available`, async ($, on) => {
+      const calls = harness(
+        on,
+        {
+          code: local.repository === "none" ? "not-a-repo" : "not-set-up",
+          message: "Local folder",
+        },
+        false,
+        { doctor: out([...READY_CHECKS, localAppCheck(local)]) },
+      );
+      on("fs.list", () => ({ value: [] }));
+      const opened = (calls as unknown as { opened: unknown[] }).opened;
+      await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
+      await expectQuietComposer($);
+      expect(opened).toEqual([]);
+      await $.command.run({ command: "clodable", args: "" } as never);
+      expect(opened).toContainEqual({
+        id: "clodable",
+        title: "Clodable",
+        focus: true,
+        closeOnEscape: true,
+      });
+      await expectQuietComposer($);
+      await $.session.start({ surface: "desktop", isInteractive: true, cwd: CWD });
+      await expectQuietComposer($);
+    });
+  }
 });
 
 describe("guards", () => {
@@ -4111,6 +4151,9 @@ describe("a conversation Desktop started ahead of time", () => {
     // Every command since runs in the project, never in the spare folder that's gone.
     expect(ranIn.slice(beforeMove).length).toBeGreaterThan(0);
     expect(ranIn.slice(beforeMove).every((where) => where === CWD)).toBe(true);
+    folder = SPARE;
+    await clock.advance(1600);
+    await expectQuietComposer($);
   });
 });
 
@@ -4223,7 +4266,7 @@ describe("everywhere else", () => {
       answer: "Your local book swap is ready.",
       isAborted: false,
     } as never);
-    expect(await bandText($, "desktop", /Only on this computer/)).toBe("Only on this computer");
+    await expectQuietComposer($);
     expect(calls.some((call) => ["save", "setup"].includes(call[0]!))).toBe(false);
     await $.turn.start({
       text: "Make the book cards easier to read",
@@ -5065,13 +5108,13 @@ describe("local app preparation and saving", () => {
     expect(await waitForControl(pane, "prepare-app")).toBeDefined();
     finish!(out([localAppCheck({ contents: "empty", repository: "unborn" })]));
     for (let i = 0; i < 10; i++) await clock.settle();
-    expect(await bandText($, "desktop", /Only on this computer/)).toBe("Only on this computer");
+    await expectQuietComposer($);
     expect(await pane.find({ key: "prepare-app" })).toBeDefined();
     expect(await pane.find({ key: "choose-import" })).toBeUndefined();
     await pane.unmount();
   });
 
-  test("a late status folder scan cannot replace authoritative app facts in the toolbar", async ($, on) => {
+  test("a late status folder scan cannot replace authoritative app facts in the panel", async ($, on) => {
     let holdNextScan = false;
     let release: (() => void) | undefined;
     const calls = harness(on, { code: "not-a-repo", message: "Local app" }, false, {
@@ -5108,7 +5151,7 @@ describe("local app preparation and saving", () => {
     // A known folder may skip the fallback scan entirely; otherwise let its old result arrive.
     release?.();
     for (let i = 0; i < 15; i++) await pane.redraw();
-    expect(await bandText($, "desktop", /Only on this computer/)).toBe("Only on this computer");
+    await expectQuietComposer($);
     expect(await pane.find({ key: "new-app-name" })).toBeDefined();
     await pane.unmount();
   });
@@ -5158,9 +5201,7 @@ describe("local app preparation and saving", () => {
       expect(await pane.find({ key: "prepare-app" })).toBeUndefined();
       expect(await pane.find({ key: "set-up-here" })).toBeUndefined();
       expect(await pane.find({ key: "connect-github" })).toBeUndefined();
-      expect(await bandText($, "desktop", language === "fr" ? /Décrivez/ : /Describe/)).toMatch(
-        language === "fr" ? /Décrivez/ : /Describe/,
-      );
+      await expectQuietComposer($);
       await pane.press({ key: "choose-import" });
       expect(await waitForControl(pane, "repo-name")).toMatchObject({
         props: { label: "GitHub", submitLabel: language === "fr" ? "Importer" : "Import" },
