@@ -1,6 +1,6 @@
 {
   "name": "@clodable/i18n",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Clodable language catalogs and formatting.",
   "license": "MIT",
   "type": "module",

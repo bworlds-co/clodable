@@ -24738,7 +24738,7 @@ async function siteSettings(ws) {
 // ../core/package.json
 var package_default = {
   name: "@clodable/core",
-  version: "0.4.4",
+  version: "0.4.5",
   description: "Clodable's vendor-neutral engine: drafts, publish, undo, checks and the repo kit. Plain git and GitHub underneath.",
   license: "MIT",
   type: "module",
@@ -52747,7 +52747,7 @@ async function inboxCommand(ctx2, options) {
 }
 
 // src/index.ts
-var version2 = true ? "0.4.4" : "0.1.0-dev";
+var version2 = true ? "0.4.5" : "0.1.0-dev";
 var cli2 = cac("clodable");
 cli2.option("--json", tr2("Print one JSON event per line (for programs)"));
 cli2.option("--cwd <dir>", tr2("Run in another folder"));
