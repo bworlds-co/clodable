@@ -52,11 +52,11 @@ Claude builds a first version and opens a preview beside the conversation. Ask f
 
 **No preview?** Ask: “Show me my app’s preview.”
 
-**No Clodable bar?** Send `/clodable` in your Code session to open the panel.
+Clodable's bar appears once the app is configured with Clodable. It stays hidden in other folders, including this local prototype.
 
 ## 4. Save it when you’re ready
 
-Choose **Set up saving**, connect GitHub if asked, then choose **Create private app**.
+Send `/clodable` in your Code session to open the panel. Choose **Set up saving**, connect GitHub if asked, then choose **Create private app**.
 
 Saving keeps your code private. It does not publish your app.
 

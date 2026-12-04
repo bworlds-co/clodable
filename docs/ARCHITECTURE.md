@@ -236,7 +236,8 @@ What the app's server code reads (`process.env.GREETING`, found by scanning `src
 
 - **Only in apps Clodable set up.** A Claude plugin loads in every session, so Clodable first checks for `.clodable/config.json`:
   - The CLI's save, status, publish, undo, restore and inbox commands refuse other projects (`not-set-up`). Only `kit` and `setup` run before setup.
-  - In other projects the mod stays out of the way: no bar, auto-save, guards, permission changes or plain-language rows. An empty folder gets a setup invitation, and `/clodable` works everywhere.
+  - The `AbovePrompt` bar and Desktop's `SessionMode` entry render only when `inApp` identifies a configured Clodable app. Other folders, including empty folders and local prototypes, get no automatic bar or button. `/clodable` opens the setup panel everywhere. Opening it does not enable automatic controls; configuring the app does.
+  - Other projects have no auto-save or plain-language tool rows. Local-folder inspection and conversation guidance remain available for preparing an app and setting up saving.
   - The check follows the session's folder as it is now, not as it was at `session.start`. Desktop starts a conversation's engine ahead of time in a spare folder (`~/.claude/spares/…`, gone once used) and moves it into the project when the conversation opens. The mod reads the folder again before each command, on each turn and every 1.5 seconds (`syncFolder`), and looks at a new one as a session start would.
 - **Permissions:** the mod preserves Claude's ordinary allow/ask/deny decisions, including existing refusals. It adds confirmation for recognized database writes and rejects operations reserved for the panel. It does not grant tool permissions or replace Claude's AskUserQuestion drawing. Mod-owned process and MCP calls are separate automatic effects, documented in the plugin README.
 - **Guards in the mod:**

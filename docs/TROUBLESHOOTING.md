@@ -10,6 +10,8 @@ Clodable shows itself in two places:
 - **The Clodable bar**, above the message box: what's saved, what isn't live yet, and **Publish**.
 - **The Clodable panel**, on the right: **Your app**, **History** and **Settings**. Press **Open Clodable**, beside the message box, type `/clodable`, or ask Claude to open it.
 
+The bar and **Open Clodable** button appear only in apps already configured with Clodable. In an empty folder or any other project, type `/clodable` to open setup. The absence of a bar there is expected.
+
 Not on this page? [Tell us what happened](https://github.com/bworlds-co/clodable/issues/new): the words on screen, what you pressed just before, and a screenshot if you can. Never include a key, a token or a password.
 
 [Setting up](#setting-up) · [Saving](#saving) · [Publishing and Undo](#publishing-and-undo) · [The preview](#the-preview) · [Moving off Lovable](#moving-off-lovable) · [Claude Desktop's own quirks](#claude-desktops-own-quirks) · [Anything else](#anything-else)
@@ -26,10 +28,10 @@ Not on this page? [Tell us what happened](https://github.com/bworlds-co/clodable
 
 ### “Your files are on this computer. Clodable isn't saving them yet.”
 
-- **When:** Claude made a first version of your idea in this folder, or the folder holds files that aren't on GitHub. The Clodable bar says “Only on this computer”, and Claude may say “This folder isn't connected to GitHub yet.”
+- **When:** Claude made a first version of your idea in this folder, or the folder holds files that aren't on GitHub. The message appears in the setup panel; Claude may also say “This folder isn't connected to GitHub yet.”
 - **Why:** Clodable saves your work to your GitHub account, and this folder isn't connected to it yet. Your files are safe on this computer.
-- **What to do:** press **Set up saving** in the Clodable bar, or ask Claude to save your app. The panel names the GitHub account it will use and creates nothing until you say so: check the app's name, then press **Create private app**. Nothing goes on the web until you publish. In an empty folder, the bar says “Describe your idea to Claude” instead: describe it in the conversation, or press **Bring an app from GitHub** for an app you already have there.
-- **Check:** the bar no longer says “Only on this computer”, and Claude's next reply that changes your app shows **✓ Saved**.
+- **What to do:** type `/clodable` and choose **Set up saving**, or ask Claude to open saving for your app. The panel names the GitHub account it will use and creates nothing until you say so: check the app's name, then press **Create private app**. Nothing goes on the web until you publish. In an empty folder, describe your idea in the conversation, or open `/clodable` and choose **Bring an app from GitHub** for an app you already have there.
+- **Check:** the Clodable bar appears, and Claude's next reply that changes your app shows **✓ Saved**.
 - **Still stuck?** [Tell us what happened](https://github.com/bworlds-co/clodable/issues/new).
 
 ### “✕ Git”
